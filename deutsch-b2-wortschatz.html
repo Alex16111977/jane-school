@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Deutsch B2: 100 Wörter | NeoStudy</title>
+<link rel="stylesheet" href="css/style.css?v=11">
+<link rel="stylesheet" href="css/englisch.css?v=10">
+<style>
+.b2-intro{background:rgba(68,147,248,.09);border:1px solid rgba(68,147,248,.28);border-left:4px solid #4493f8;border-radius:0 12px 12px 0;padding:.95rem 1.15rem;margin:1rem 0;color:rgba(226,232,240,.9);line-height:1.6}
+.b2-tabs{display:flex;gap:.5rem;flex-wrap:wrap;margin:.6rem 0}
+.b2-tab{background:rgba(15,15,30,.7);border:1.5px solid rgba(121,184,255,.3);color:#cfe3ff;border-radius:999px;padding:.45rem .9rem;font-size:.85rem;cursor:pointer;font-family:inherit}
+.b2-tab.on{background:rgba(68,147,248,.28);border-color:#79b8ff;color:#fff}
+.b2-bar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin:.6rem 0;font-size:.85rem;color:rgba(220,228,245,.75)}
+.b2-bar input[type=search]{flex:1;min-width:160px;background:rgba(15,15,30,.8);border:1.5px solid rgba(121,184,255,.3);color:#fff;border-radius:10px;padding:.45rem .7rem;font-family:inherit}
+.b2-card{background:rgba(15,15,30,.72);border:1px solid rgba(121,184,255,.22);border-radius:14px;padding:.8rem 1rem;margin:.6rem 0;line-height:1.6;color:rgba(230,236,255,.92)}
+.b2-w{font-size:1.15rem;color:#a8d3ff;font-weight:700;cursor:pointer}
+.b2-card b{color:#fbbf24}
+.b2-card.hide .b2-x{filter:blur(8px);cursor:pointer}
+.b2-note{border-left:3px solid #99f6e4;background:rgba(45,212,191,.07);color:#ccfbf1}
+</style>
+</head>
+<body class="dark-theme page-bg-image" style="background:transparent">
+<div style="position:fixed;inset:0;z-index:0;pointer-events:none"><img src="img/blackpink2.jpeg" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center top"><div style="position:absolute;inset:0;background:rgba(10,10,20,0.88)"></div></div>
+<nav class="navbar navbar-transparent"><a href="index.html" class="logo">NeoStudy</a><div class="nav-links"><a href="index.html">Startseite</a><a href="englisch.html">Englisch</a><a href="deutsch.html" class="active">Deutsch</a></div></nav>
+<div class="page-content page-with-bg">
+<nav class="breadcrumbs"><a href="index.html">Startseite</a><span class="separator">›</span><a href="deutsch.html">Deutsch</a><span class="separator">›</span><span class="current">B2 Wortschatz</span></nav>
+<div class="page-header" style="text-align:left;padding-top:1rem;margin-bottom:.6rem"><h1 style="margin:0">🇩🇪 Deutsch B2: 100 wichtige Wörter</h1><p style="margin:.3rem 0 0;color:rgba(226,232,240,.7)">8 Themen · Erklärung auf Ukrainisch mit Beispielen, Fallen und Merkhilfen</p></div>
+<div class="b2-intro">Конспект відео «Deutsch Lernen B2 Wortschatz KOMPLETT». До кожного слова — історія, культурна довідка, типова помилка або підказка. <b>Як вчити:</b> спочатку скажи слово вголос у своєму реченні, потім відкрий пояснення («Erklärung verdecken» ховає текст — клік по розмитому, щоб показати). Клік по німецькому слову — вимова.</div>
+<div class="b2-tabs" id="tabs"></div>
+<div class="b2-bar"><input type="search" id="q" placeholder="Suche …"><label><input type="checkbox" id="hid"> Erklärung verdecken</label></div>
+<div id="view"></div>
+</div>
+<script src="js/de-b2-words.js?v=1"></script>
+<script>
+(function(){
+var T=window.B2,cur=0;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function md(s){return esc(s).replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')}
+function speak(){}
+function tabs(){document.getElementById('tabs').innerHTML=T.map(function(t,i){return '<button class="b2-tab'+(i===cur?' on':'')+'" data-i="'+i+'">'+esc(t.t.split('(')[0].trim())+' ('+t.w.length+')</button>'}).join('')}
+function draw(){var q=document.getElementById('q').value.toLowerCase(),hid=document.getElementById('hid').checked,h='';
+ var list=q?T.map(function(t,i){return t.w.map(function(w){return [w,t]})}).reduce(function(a,b){return a.concat(b)},[]):T[cur].w.map(function(w){return [w,T[cur]]});
+ list.forEach(function(p){var w=p[0];if(q&&(((w.h||'')+' '+w.x).toLowerCase().indexOf(q)<0))return;
+  if(w.h){h+='<div class="b2-card'+(hid?' hide':'')+'"><span class="b2-w" data-s="'+esc(w.h.replace(/["“”]/g,''))+'">'+esc(w.h)+'</span> — <span class="b2-x">'+md(w.x)+'</span></div>'}
+  else h+='<div class="b2-card b2-note">'+md(w.x)+'</div>'});
+ document.getElementById('view').innerHTML=h||'<p>Nichts gefunden.</p>'}
+document.getElementById('tabs').onclick=function(e){var b=e.target.closest('.b2-tab');if(!b)return;cur=+b.dataset.i;document.getElementById('q').value='';tabs();draw()};
+document.getElementById('q').oninput=draw;document.getElementById('hid').onchange=draw;
+document.getElementById('view').onclick=function(e){var w=e.target.closest('.b2-w');if(w)speak(w.dataset.s.replace(/\(.*?\)/g,''));var x=e.target.closest('.b2-x');if(x&&x.parentNode.classList.contains('hide'))x.parentNode.classList.remove('hide')};
+tabs();draw();
+})();
+</script>
+<script src="js/nav-dropdown.js" defer></script>
+</body></html>
