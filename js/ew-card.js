@@ -17,6 +17,9 @@
   window.ewMatch=function(i,g,fq,q){if(CHILD[i])return false;
     var all=[W[i]].concat((KIDS[i]||[]).map(function(c){return W[c.i]}));
     return all.some(function(v){return(!g||v.g===g)&&(!fq||v.f===fq)})&&(!q||all.some(function(v){return(v.en+' '+v.de+' '+v.ru).toLowerCase().indexOf(q)>=0}))};
+  function forms(w,esc){var F=window.EF;if(!F)return '';var k=w.en.trim().replace(/^to /,''),de=(w.de||'').trim();
+    var verb=/^(sich )?[a-zäöü]+(en|ern|eln)\b/.test(de),f=verb?F.v[k]:/^(der|die|das) /.test(de)?F.n[k]:'';
+    if(!f)return '';return '<small style="display:block;font-weight:400;color:#c4b5fd">'+(verb||f==='plural only'||f==='uncountable'?'':'pl. ')+esc(f)+'</small>'}
   window.ewCard=function(i,hid,esc){
     var w=W[i],kids=KIDS[i]||[],blur=hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'';
     function line(lab,html){return '<div><span>'+lab+'</span><b>'+html+'</b></div>'}
@@ -26,7 +29,7 @@
     if(has(w.mn))more+=line('Подсказка',w.mn);
     kids.forEach(function(c){var v=W[c.i],t=[v.de,v.ru].filter(has).join(' · ');
       more+='<div><span>'+c.lab+'</span><b>'+esc(v.en)+'</b>'+(t?'<em>'+esc(t)+'</em>':'')+'</div>'});
-    return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+esc(w.en)+(has(w.tr)?' <small style="color:rgba(200,210,230,.5)">['+esc(w.tr.replace(/^\[|\]$/g,''))+']</small>':'')+'</div>'
+    return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+esc(w.en)+(has(w.tr)?' <small style="color:rgba(200,210,230,.5)">['+esc(w.tr.replace(/^\[|\]$/g,''))+']</small>':'')+forms(w,esc)+'</div>'
       +'<div>'+(has(w.de)?'<div class="de"'+blur+'>'+esc(w.de)+'</div>':'')+'<div class="ru"'+blur+'>'+esc(w.ru)+'</div></div>'
       +(has(w.ex)?'<div class="ex" style="grid-column:1/-1">'+esc(w.ex)+'</div>':'')
       +(more?'<details class="gr"><summary>Грамматика</summary>'+more+'</details>':'')+'</div>'};
