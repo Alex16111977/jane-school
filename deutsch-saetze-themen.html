@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sätze nach Themen | NeoStudy</title>
+    <style>.st-c{margin:.7rem 0}.st-c summary{cursor:pointer;font-weight:700;padding:.6rem 0}.st-r{display:grid;grid-template-columns:1fr 1fr;gap:.2rem 1.2rem;padding:.45rem 0;border-bottom:1px solid rgba(255,255,255,.07)}.st-r span{color:rgba(226,232,240,.6)}.st-hid .st-r span{filter:blur(6px);cursor:pointer}.st-hid .st-r span.on{filter:none}.st-bar{display:flex;gap:1rem;flex-wrap:wrap;align-items:center}#q{flex:1;min-width:14rem;padding:.6rem .9rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit}@media(max-width:600px){.st-r{grid-template-columns:1fr}}</style>
+    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/englisch.css?v=10">
+</head>
+<body class="dark-theme page-bg-image" style="background: transparent">
+    <div style="position:fixed;inset:0;z-index:0;pointer-events:none">
+        <img src="img/paris.webp" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 45%">
+        <div style="position:absolute;inset:0;background:rgba(10,10,20,0.82)"></div>
+    </div>
+    <nav class="navbar navbar-transparent">
+        <a href="index.html" class="logo">NeoStudy</a>
+        <div class="nav-links">
+            <a href="index.html">Startseite</a>
+            <div class="nav-dd">
+                <span class="nav-dd-btn" tabindex="0">Fächer ▾</span>
+                <div class="nav-dd-menu">
+                    <a href="mathe.html">Mathematik</a>
+                    <a href="egb.html">EGB</a>
+                </div>
+            </div>
+            <a href="englisch.html">Englisch</a>
+            <a href="deutsch.html" class="active">Deutsch</a>
+            <div class="nav-dd">
+                <span class="nav-dd-btn" tabindex="0">Vokabeln ▾</span>
+                <div class="nav-dd-menu">
+                    <a href="vokabeln.html">Vokabeln</a>
+                    <a href="englisch-vokabeln.html">Vocabulary</a>
+                </div>
+            </div>
+            <a href="gallery.html">Gallery</a>
+            <a href="study-tips.html">How to Study</a>
+        </div>
+    </nav>
+
+    <div class="page-content page-with-bg">
+        <nav class="breadcrumbs">
+            <a href="index.html">Startseite</a>
+            <span class="separator">&#8250;</span>
+            <a href="deutsch.html">Deutsch</a>
+            <span class="separator">&#8250;</span>
+            <span class="current">Sätze nach Themen</span>
+        </nav>
+        <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Sätze nach Themen</h1><p id="cnt"></p></div>
+        <div class="st-bar"><input id="q" placeholder="Suche: DE / UA …"><label><input type="checkbox" id="hid"> Übersetzung verdecken</label></div>
+        <div id="list"></div>
+    </div>
+    <script src="js/de-saetze.js?v=2"></script>
+    <script>
+    (function(){
+      var L=window.SATZ,list=document.getElementById('list'),q=document.getElementById('q');
+      function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+      function draw(){var v=q.value.toLowerCase(),n=0,html='';
+        L.forEach(function(c){var r=c.s.filter(function(x){return !v||(x[0]+' '+x[1]).toLowerCase().indexOf(v)>=0});if(!r.length)return;n+=r.length;
+          html+='<details class="st-c glass-card" style="padding:.3rem 1.1rem"'+(v?' open':'')+'><summary>'+esc(c.t)+' · '+r.length+'</summary>'+r.map(function(x){return '<div class="st-r"><div lang="de">'+esc(x[0])+'</div><span>'+esc(x[1])+'</span></div>'}).join('')+'</details>'});
+        list.innerHTML=html||'<p>Nichts gefunden.</p>';document.getElementById('cnt').textContent=n+' Sätze mit ukrainischer Übersetzung'}
+      q.oninput=draw;
+      document.getElementById('hid').onchange=function(){list.classList.toggle('st-hid',this.checked)};
+      list.onclick=function(e){if(e.target.tagName==='SPAN')e.target.classList.toggle('on')};
+      draw()})();
+    </script>
+    <script src="js/nav-dropdown.js" defer></script>
+</body>
+</html>
