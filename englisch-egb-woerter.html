@@ -70,6 +70,7 @@
 <div id="view"></div>
 </div>
 <script src="js/en-words-all.js?v=3"></script>
+<script src="js/ew-card.js?v=1"></script>
 <script>
 (function(){
 var W=window.EW,G=window.EW_GROUPS;
@@ -149,8 +150,8 @@ function vQ(){
 function vList(){
   $('#view').innerHTML='<div class="ew-bar"><input id="q" placeholder="Suche: EN / DE / RU …">'+groupSel(true)+'<label><input type="checkbox" id="hid" style="flex:none;min-width:0"> Übersetzung verdecken</label></div><div id="rows"></div>';
   function draw(){var q=$('#q').value.toLowerCase(),g=$('#grp').value,hid=$('#hid').checked,html='',n=0;
-    W.forEach(function(w,i){if(g&&w.g!==g)return;if(FQ&&w.f!==FQ)return;if(q&&(w.en+w.de+w.ru).toLowerCase().indexOf(q)<0)return;if(n++>250)return;
-      html+='<div class="ew-row"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+esc(w.en)+' <small style="color:rgba(200,210,230,.5)">['+esc(w.tr)+']</small></div><div class="de"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+'</div>'+(w.ex?'<div class="ex">'+esc(w.ex)+'</div>':'')+'</div>'});
+    W.forEach(function(w,i){if(!ewMatch(i,g,FQ,q))return;if(n++>=250)return;
+      html+=ewCard(i,hid,esc)});
     $('#rows').innerHTML=(n>250?'<p class="ew-prog">Erste 250 von '+n+' — Suche/Thema benutzen.</p>':'')+html}
   $('#q').oninput=draw;$('#grp').onchange=draw;$('#hid').onchange=draw;
   draw()}

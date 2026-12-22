@@ -70,6 +70,7 @@
 <div id="view"></div>
 </div>
 <script src="js/en-words-everything.js?v=2"></script>
+<script src="js/ew-card.js?v=1"></script>
 <script>
 (function(){
 var W=window.EW,G=window.EW_GROUPS;
@@ -150,9 +151,9 @@ var LIM=300;
 function vList(){LIM=300;
   $('#view').innerHTML='<div class="ew-bar"><input id="q" placeholder="Suche: EN / DE / RU …">'+groupSel(true)+'<label><input type="checkbox" id="hid" style="flex:none;min-width:0"> Übersetzung verdecken</label></div><div id="rows"></div>';
   function draw(){var q=$('#q').value.toLowerCase(),g=$('#grp').value,hid=$('#hid').checked,html='',n=0;
-    W.forEach(function(w,i){if(g&&w.g!==g)return;if(FQ&&w.f!==FQ)return;if(q&&(w.en+w.de+w.ru).toLowerCase().indexOf(q)<0)return;if(n++>=LIM)return;
-      html+='<div class="ew-row"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+esc(w.en)+' <small style="color:rgba(200,210,230,.5)">['+esc(w.tr)+']</small></div><div class="de"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+'</div>'+(w.ex?'<div class="ex">'+esc(w.ex)+'</div>':'')+'</div>'});
-    $('#rows').innerHTML='<p class="ew-prog">'+Math.min(n,LIM)+' von '+n+' Wörtern angezeigt</p>'+html+(n>LIM?'<div class="ew-btns"><button class="ew-b" id="more">▼ Mehr anzeigen (+300)</button><button class="ew-b m" id="allb">Alle '+n+' anzeigen</button></div>':'');var mb=$('#more');if(mb){mb.onclick=function(){LIM+=300;draw()};$('#allb').onclick=function(){LIM=1e9;draw()}}}
+    W.forEach(function(w,i){if(!ewMatch(i,g,FQ,q))return;if(n++>=LIM)return;
+      html+=ewCard(i,hid,esc)});
+    $('#rows').innerHTML='<p class="ew-prog">'+Math.min(n,LIM)+' von '+n+' Karten angezeigt</p>'+html+(n>LIM?'<div class="ew-btns"><button class="ew-b" id="more">▼ Mehr anzeigen (+300)</button><button class="ew-b m" id="allb">Alle '+n+' anzeigen</button></div>':'');var mb=$('#more');if(mb){mb.onclick=function(){LIM+=300;draw()};$('#allb').onclick=function(){LIM=1e9;draw()}}}
   $('#q').oninput=function(){LIM=300;draw()};$('#grp').onchange=function(){LIM=300;draw()};$('#hid').onchange=draw;
   draw()}
 

@@ -1,0 +1,33 @@
+/* Карточки английских слов: повторы склеиваются, подробности — под кнопкой «Грамматика». */
+(function(){
+  var W=window.EW, KIDS={}, CHILD={}, first={}, base={};
+  var st=document.createElement('style');
+  st.textContent='.ew-row .gr{grid-column:1/-1;font-size:.84rem}.gr summary{cursor:pointer;color:rgba(226,232,240,.45)}.gr>div{display:grid;grid-template-columns:7.5rem 1fr;gap:0 .6rem;padding:.25rem 0}.gr>div>span{color:rgba(226,232,240,.45)}.gr em{grid-column:2;font-style:normal;color:rgba(226,232,240,.6)}';
+  document.head.appendChild(st);
+  function norm(s){return s.toLowerCase().replace(/\([^)]*\)/g,'').replace(/\b(sth|sb|something|somebody)\b\.?/g,'').replace(/\s+/g,' ').trim().replace(/^to /,'')}
+  function add(b,i,lab){(KIDS[b]=KIDS[b]||[]).push({i:i,lab:lab})}
+  W.forEach(function(w,i){var k=norm(w.en);if(!k)return;
+    if(k in first){CHILD[i]=1;add(first[k],i,'Ещё');return}
+    first[k]=i;if(k.indexOf(' ')<0)base[k]=i});
+  /* «depend on» показывается и под «depend», но остаётся отдельной карточкой (у фразовых глаголов свой смысл) */
+  W.forEach(function(w,i){if(CHILD[i])return;
+    var m=norm(w.en).match(/^(\S+) (on|for|to|of|with|in|at|about|from|by|up|out|off|into|over)$/);
+    if(m&&base[m[1]]!==undefined)add(base[m[1]],i,'С предлогом')});
+  function has(x){return x&&x!=='—'}
+  window.ewMatch=function(i,g,fq,q){if(CHILD[i])return false;
+    var all=[W[i]].concat((KIDS[i]||[]).map(function(c){return W[c.i]}));
+    return all.some(function(v){return(!g||v.g===g)&&(!fq||v.f===fq)})&&(!q||all.some(function(v){return(v.en+' '+v.de+' '+v.ru).toLowerCase().indexOf(q)>=0}))};
+  window.ewCard=function(i,hid,esc){
+    var w=W[i],kids=KIDS[i]||[],blur=hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'';
+    function line(lab,html){return '<div><span>'+lab+'</span><b>'+html+'</b></div>'}
+    var more='';
+    if(has(w.def))more+=line('Значение',esc(w.def));
+    if(has(w.col))more+=line('Сочетания',w.col);
+    if(has(w.mn))more+=line('Подсказка',w.mn);
+    kids.forEach(function(c){var v=W[c.i],t=[v.de,v.ru].filter(has).join(' · ');
+      more+='<div><span>'+c.lab+'</span><b>'+esc(v.en)+'</b>'+(t?'<em>'+esc(t)+'</em>':'')+'</div>'});
+    return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+esc(w.en)+(has(w.tr)?' <small style="color:rgba(200,210,230,.5)">['+esc(w.tr.replace(/^\[|\]$/g,''))+']</small>':'')+'</div>'
+      +'<div>'+(has(w.de)?'<div class="de"'+blur+'>'+esc(w.de)+'</div>':'')+'<div class="ru"'+blur+'>'+esc(w.ru)+'</div></div>'
+      +(has(w.ex)?'<div class="ex" style="grid-column:1/-1">'+esc(w.ex)+'</div>':'')
+      +(more?'<details class="gr"><summary>Грамматика</summary>'+more+'</details>':'')+'</div>'};
+})();
