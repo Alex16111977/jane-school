@@ -44,6 +44,7 @@
 .ew-row{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:.2rem .9rem;padding:.6rem .8rem;border-bottom:1px solid rgba(255,255,255,.07)}
 .ew-row .en{color:#a8d3ff;font-weight:600;cursor:pointer}
 .ew-row .de{color:#fbbf24}.ew-row .ru{color:rgba(226,232,240,.7);font-size:.88rem}
+.ew-row .gr{grid-column:1/3;font-size:.84rem}.gr summary{cursor:pointer;color:rgba(226,232,240,.45)}.gr div{display:grid;grid-template-columns:7.5rem 1fr;gap:0 .6rem;padding:.25rem 0}.gr div span{color:rgba(226,232,240,.45)}.gr div b{font-weight:600}.gr div em{grid-column:2;font-style:normal;color:rgba(226,232,240,.6)}
 .ew-row .ex{grid-column:1/4;font-size:.84rem;color:rgba(226,232,240,.6)}
 .ew-prog{text-align:center;font-size:.84rem;color:rgba(200,210,230,.6)}
 .ew-warn{color:#fca5a5;font-size:.82rem}
@@ -70,6 +71,7 @@
 <div id="view"></div>
 </div>
 <script src="js/de-words-all.js?v=2"></script>
+<script src="js/de-mnemo.js?v=2"></script>
 <script>
 (function(){
 var W=window.DW,G=window.DW_GROUPS;
@@ -99,7 +101,8 @@ var FQ=+(localStorage.getItem('ew_fq')||0);
 function pick(arr,n){var a=arr.slice(),o=[];while(a.length&&o.length<n)o.push(a.splice(Math.floor(Math.random()*a.length),1)[0]);return o}
 function idxs(g){var r=[];W.forEach(function(w,i){if((!g||w.g===g)&&(!FQ||w.f===FQ))r.push(i)});return r}
 function nextIdx(pool){var best=null,bs=-1;pool.forEach(function(i){var r=prog[i]||{ok:0,bad:0,t:0};var s=(r.bad*2-r.ok+1)+Math.random()*2+(Date.now()-r.t)/864e5*.3;if(s>bs){bs=s;best=i}});return best}
-function answerHTML(w){return '<div class="en">'+esc(w.de)+'</div><div class="de" style="color:rgba(226,232,240,.8)">'+esc(w.ru)+(w.en?' · '+esc(w.en):'')+'</div>'+(w.ex?'<div class="ex">▶ '+esc(w.ex)+'</div>':'')}
+function mn(w){var m=(window.DM||{})[w.de];return m?'<div class="ex" style="color:#f9c6e0">'+m.e+' '+esc(m.m)+'</div>':''}
+function answerHTML(w){return '<div class="en">'+esc(w.de)+'</div><div class="de" style="color:rgba(226,232,240,.8)">'+esc(w.ru)+(w.en?' · '+esc(w.en):'')+'</div>'+mn(w)+(w.ex?'<div class="ex">▶ '+esc(w.ex)+'</div>':'')}
 var QS=[
 ["arbeit","Warum möchten Sie diese Stelle? Erzählen Sie von Ihren Stärken.","Bewerbung|Stelle|Erfahrung","Ich habe mich auf diese Stelle beworben, weil sie zu meiner Erfahrung passt. In meiner Bewerbung habe ich meine Stärken beschrieben."],
 ["arbeit","Wie sieht ein typischer Arbeitstag bei Ihnen aus?","Aufgabe|Kollege|Pause","Ich beginne um acht Uhr, erledige meine Aufgaben und mache mittags eine Pause mit den Kollegen."],
@@ -141,12 +144,39 @@ function vQ(){
     $('#nx').onclick=next}
   next()}
 
+/* одна карточка на слово: варианты управления / выражения / семья прячутся под «Грамматика» */
+var KIDS={},CHILD={};
+(function(){var base={};W.forEach(function(w,i){if(!/\s/.test(w.de)&&!(w.de.toLowerCase() in base))base[w.de.toLowerCase()]=i});
+var P='(?:an|auf|über|für|mit|von|vor|um|zu|bei|nach|aus|in|gegen)';
+var rek=new RegExp('^(\\S+) '+P+' \\(?\\+ ?(?:Akk|Dat|A|D)\\.?\\)?$');
+var obj=new RegExp('^'+P+' (?:etw|jmd[nm]?)\\.? ?(?:\\([AD]\\) )?(\\S+?)(?: sein)?$');
+var seen={};
+W.forEach(function(w,i){var m,b,lab;
+ if((m=w.de.match(rek))){b=base[m[1].toLowerCase()];lab='Управление'}
+ else if((m=w.de.match(obj))){b=base[m[1].toLowerCase()];lab='Выражение'}
+ else if(/^(der|die|das) /.test(w.de)){w.de.split(' / ').some(function(part){var n=part.replace(/^(der|die|das) /,'').toLowerCase();
+   var st=n.replace(/(keit|heit|ung)$/,'');if(st===n)return false;
+   b=n.slice(-3)==='ung'?base[st+'en']:base[st];lab='Семья';return b!==undefined})}
+ if(b===undefined||b===i)return;
+ if(lab==='Семья'&&/^(die (Wartung|Versuchung|Einheit|Währung|Bannung|Vorsehung|Verlegenheit))$/.test(w.de))return;
+ /* самостоятельные существительные остаются и отдельной карточкой */
+ if(lab!=='Семья'||w.de.indexOf(' / ')>0)CHILD[i]=1;var k=b+'|'+w.de.replace(/\(?\+ ?(Akk|A)\.?\)?/,'+A').replace(/\(?\+ ?(Dat|D)\.?\)?/,'+D');
+ if(seen[k])return;seen[k]=1;(KIDS[b]=KIDS[b]||[]).push({i:i,lab:lab})})})();
+function art(d){return esc(d).replace(/(^|\/ )(der|die|das) /g,function(_,a,x){return a+'<span style="color:'+{der:'#9cc7f5',die:'#f5b3cd',das:'#a9dfb4'}[x]+'">'+x+'</span> '})}
+function card(w,i,hid){var k=KIDS[i]||[],ex=w.ex&&w.ex!=='—'?w.ex:'',m=(window.DM||{})[w.de];
+ k.forEach(function(c){var x=W[c.i].ex;if(c.lab==='Управление'&&x&&x!=='—'&&!c.used){ex=x}});
+ return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+(m?m.e+' ':'')+art(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+'</div>'
+ +(m?'<div class="ex" style="grid-column:1/3;color:#f9c6e0">'+esc(m.m)+'</div>':'')+(ex?'<div class="ex" style="grid-column:1/3">'+esc(ex)+'</div>':'')
+ +(k.length?'<details class="gr"><summary>Грамматика</summary>'+k.map(function(c){var v=W[c.i];return '<div><span>'+c.lab+'</span><b>'+art(v.de)+'</b> <em>'+esc(v.ru)+'</em></div>'}).join('')+'</details>':'')+'</div>'}
+
 function vList(){LIM=300;
   $('#view').innerHTML='<div class="ew-bar"><input id="q" placeholder="Suche: DE / RU …">'+groupSel(true)+'<label><input type="checkbox" id="hid" style="flex:none;min-width:0"> Übersetzung verdecken</label></div><div id="rows"></div>';
   function draw(){var q=$('#q').value.toLowerCase(),g=$('#grp').value,hid=$('#hid').checked,html='',n=0;
-    W.forEach(function(w,i){if(g&&w.g!==g)return;if(FQ&&w.f!==FQ)return;if(q&&(w.de+' '+w.ru).toLowerCase().indexOf(q)<0)return;if(n++>=LIM)return;
-      html+='<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+esc(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+'</div>'+(w.ex?'<div class="ex" style="grid-column:1/3">'+esc(w.ex)+'</div>':'')+'</div>'});
-    $('#rows').innerHTML='<p class="ew-prog">'+Math.min(n,LIM)+' von '+n+' Wörtern angezeigt</p>'+html+(n>LIM?'<div class="ew-btns"><button class="ew-b" id="more">▼ Mehr anzeigen (+300)</button><button class="ew-b m" id="allb">Alle '+n+' anzeigen</button></div>':'');var mb=$('#more');if(mb){mb.onclick=function(){LIM+=300;draw()};$('#allb').onclick=function(){LIM=1e9;draw()}}}
+    W.forEach(function(w,i){if(CHILD[i])return;var all=[w].concat((KIDS[i]||[]).map(function(c){return W[c.i]}));
+      if(!all.some(function(v){return(!g||v.g===g)&&(!FQ||v.f===FQ)}))return;
+      if(q&&!all.some(function(v){return(v.de+' '+v.ru).toLowerCase().indexOf(q)>=0}))return;if(n++>=LIM)return;
+      html+=card(w,i,hid)});
+    $('#rows').innerHTML='<p class="ew-prog">'+Math.min(n,LIM)+' von '+n+' Karten angezeigt</p>'+html+(n>LIM?'<div class="ew-btns"><button class="ew-b" id="more">▼ Mehr anzeigen (+300)</button><button class="ew-b m" id="allb">Alle '+n+' anzeigen</button></div>':'');var mb=$('#more');if(mb){mb.onclick=function(){LIM+=300;draw()};$('#allb').onclick=function(){LIM=1e9;draw()}}}
   $('#q').oninput=function(){LIM=300;draw()};$('#grp').onchange=function(){LIM=300;draw()};$('#hid').onchange=draw;
   draw()}
 
