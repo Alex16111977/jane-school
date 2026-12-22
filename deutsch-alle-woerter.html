@@ -70,8 +70,9 @@
 <div class="ew-tabs" id="tabs"></div>
 <div id="view"></div>
 </div>
-<script src="js/de-words-all.js?v=4"></script>
+<script src="js/de-words-all.js?v=9"></script>
 <script src="js/de-mnemo.js?v=2"></script>
+<script src="js/de-forms.js?v=5"></script>
 <script>
 (function(){
 var W=window.DW,G=window.DW_GROUPS;
@@ -163,9 +164,11 @@ W.forEach(function(w,i){var m,b,lab;
  if(lab!=='Семья'||w.de.indexOf(' / ')>0)CHILD[i]=1;var k=b+'|'+w.de.replace(/\(?\+ ?(Akk|A)\.?\)?/,'+A').replace(/\(?\+ ?(Dat|D)\.?\)?/,'+D');
  if(seen[k])return;seen[k]=1;(KIDS[b]=KIDS[b]||[]).push({i:i,lab:lab})})})();
 function art(d){return esc(d).replace(/(^|\/ )(der|die|das) /g,function(_,a,x){return a+'<span style="color:'+{der:'#9cc7f5',die:'#f5b3cd',das:'#a9dfb4'}[x]+'">'+x+'</span> '})}
+function formsLine(d){var f=(window.DF||{})[d];if(!f)return '';
+ return '<small style="display:block;font-weight:400;color:#c4b5fd">'+(f==='kein Plural'||f==='nur Plural'?'':/^(der|die|das) /.test(d)?'Pl. ':'')+esc(f)+'</small>'}
 function card(w,i,hid){var k=KIDS[i]||[],ex=w.ex&&w.ex!=='—'?w.ex:'',m=(window.DM||{})[w.de];
  k.forEach(function(c){var x=W[c.i].ex;if(c.lab==='Управление'&&x&&x!=='—'&&!c.used){ex=x}});
- return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+(m?m.e+' ':'')+art(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+(w.en?'<br><small style="color:#9cc7f5">'+esc(w.en)+'</small>':'')+'</div>'
+ return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+(m?m.e+' ':'')+art(w.de)+formsLine(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+(w.en?'<br><small style="color:#9cc7f5">'+esc(w.en)+'</small>':'')+'</div>'
  +(m?'<div class="ex" style="grid-column:1/3;color:#f9c6e0">'+esc(m.m)+'</div>':'')+(ex?'<div class="ex" style="grid-column:1/3">'+esc(ex)+'</div>':'')
  +(k.length?'<details class="gr"><summary>Грамматика</summary>'+k.map(function(c){var v=W[c.i];return '<div><span>'+c.lab+'</span><b>'+art(v.de)+'</b> <em>'+esc(v.ru)+'</em></div>'}).join('')+'</details>':'')+'</div>'}
 
