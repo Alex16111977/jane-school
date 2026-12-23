@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Английский словарь | NeoStudy</title>
+    <style>.st-c{margin:.7rem 0}.st-c summary{cursor:pointer;font-weight:700;padding:.6rem 0}.st-bar{display:flex}#q{flex:1;padding:.85rem 1.1rem;font-size:1.05rem;border-radius:.8rem;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.07);color:inherit}
+#tabs{display:flex;gap:.45rem;flex-wrap:wrap;margin:.8rem 0}#tabs button,#tabs a,.more{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.15);color:inherit;border-radius:999px;padding:.45rem 1rem;font:inherit;font-size:.88rem;cursor:pointer;text-decoration:none}#tabs button.on{background:rgba(196,181,253,.22);border-color:#c4b5fd}
+.sh{margin:1.3rem 0 .4rem;font-size:.95rem;color:#c4b5fd;font-weight:700}.m{color:rgba(226,232,240,.6)}.h{color:#c4b5fd;font-weight:700;margin:.9rem 0 .3rem}
+.wd{display:grid;grid-template-columns:1fr 1.3fr;gap:.15rem 1.2rem;padding:.55rem 0;border-bottom:1px solid rgba(255,255,255,.08)}.wd b{font-size:1.05rem}.wd small{display:block;color:#c4b5fd}.wd .ex{grid-column:1/-1;color:rgba(226,232,240,.55);font-size:.9rem}
+.sr{display:grid;grid-template-columns:1fr 1fr;gap:.2rem 1.2rem;padding:.45rem 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.lr{display:grid;grid-template-columns:1.1fr 1.3fr 1.2fr 1.3fr;gap:.3rem 1rem;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.08);white-space:pre-line}.lr>div:first-child{font-weight:700}.lr small{display:block;font-weight:400;color:rgba(226,232,240,.55)}.g{color:#5eead4}.v{color:#c4b5fd}.r{color:#fca5a5}.lh{font-size:.8rem;color:rgba(226,232,240,.45)}
+.l{padding:.15rem 0;line-height:1.55}.n{border-top:1px solid rgba(255,255,255,.1);padding-top:.6rem}table{border-collapse:collapse;width:100%;margin:.3rem 0}td{border:1px solid rgba(255,255,255,.1);padding:.3rem .6rem;vertical-align:top}
+@media(max-width:700px){.lr,.wd,.sr{grid-template-columns:1fr}.lh{display:none}}</style>
+    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/englisch.css?v=10">
+</head>
+<body class="dark-theme page-bg-image" style="background: transparent">
+    <div style="position:fixed;inset:0;z-index:0;pointer-events:none">
+        <img src="img/paris.webp" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 45%">
+        <div style="position:absolute;inset:0;background:rgba(10,10,20,0.82)"></div>
+    </div>
+    <nav class="navbar navbar-transparent">
+        <a href="index.html" class="logo">NeoStudy</a>
+        <div class="nav-links">
+            <a href="index.html">Startseite</a>
+            <div class="nav-dd">
+                <span class="nav-dd-btn" tabindex="0">Fächer ▾</span>
+                <div class="nav-dd-menu">
+                    <a href="mathe.html">Mathematik</a>
+                    <a href="egb.html">EGB</a>
+                </div>
+            </div>
+            <a href="englisch.html" class="active">Englisch</a>
+            <a href="deutsch.html">Deutsch</a>
+            <div class="nav-dd">
+                <span class="nav-dd-btn" tabindex="0">Vokabeln ▾</span>
+                <div class="nav-dd-menu">
+                    <a href="vokabeln.html">Vokabeln</a>
+                    <a href="englisch-vokabeln.html">Vocabulary</a>
+                </div>
+            </div>
+            <a href="gallery.html">Gallery</a>
+            <a href="study-tips.html">How to Study</a>
+        </div>
+    </nav>
+
+    <div class="page-content page-with-bg">
+        <nav class="breadcrumbs">
+            <a href="index.html">Startseite</a>
+            <span class="separator">&#8250;</span>
+            <a href="englisch.html" class="active">Englisch</a>
+            <span class="separator">&#8250;</span>
+            <span class="current">Английский словарь</span>
+        </nav>
+        <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Английский словарь</h1><p id="cnt"></p></div>
+        <div class="st-bar"><input id="q" type="search" placeholder="Слово в любой форме: went, taken, children …"></div>
+        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="w">Слова</button><button data-t="i">Идиомы</button><a href="englisch-alle-woerter.html">🎤 Говорить</a></div>
+        <div id="list"></div>
+    </div>
+    <script src="js/en-emoji.js?v=1"></script>
+    <script src="js/en-def.js?v=1"></script>
+    <script src="js/en-words-everything.js?v=8"></script>
+    <script src="js/en-forms.js?v=2"></script>
+    <script src="js/de-forms.js?v=5"></script>
+    <script src="js/search-forms.js?v=3"></script>
+    <script src="js/en-idioms.js?v=2"></script>
+    <script src="js/en-sinn.js?v=1"></script>
+    <script>
+var $=function(i){return document.getElementById(i)},list=$('list'),q=$('q'),cnt=$('cnt'),B=[],PG={},T,tab='all';
+function key(s){return s.toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone)\b\.?/g,' ').replace(/[.!?…,;:"«»]/g,' ').replace(/-/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the) /,'')}
+/* один английский вариант — одна карточка: переводы складываются вместе */
+function merge(all){var G={},out=[];
+function root(w){return (w.de||'').toLowerCase().replace(/^(der|die|das|ein|eine) /,'').slice(0,5)}
+all.forEach(function(w){var k=key(w.en);if(!k){out.push(w);return}
+var o=G[k];if(!o){o=G[k]={};for(var p in w)o[p]=w[p];out.push(o);return}
+join(o,w)});
+function join(o,w){['ru','de'].forEach(function(p){if(!has(w[p]))return;var a=has(o[p])?o[p].split('; '):[],low=a.map(function(x){return x.toLowerCase()});
+w[p].split('; ').forEach(function(x){if(low.indexOf(x.toLowerCase())<0){a.push(x);low.push(x.toLowerCase())}});o[p]=a.join('; ')});
+['ex','tr','col','mn','def'].forEach(function(p){if(!has(o[p])&&has(w[p]))o[p]=w[p]})}
+/* skill / skills — только если и немецкий перевод тот же (goods и good не склеиваются) */
+return out.filter(function(w){var k=key(w.en);if(!/s$/.test(k))return true;
+var b=G[k.replace(/s$/,'')]||G[k.replace(/ies$/,'y')];var same=b&&b!==w&&((root(w)&&root(b)===root(w))||(has(w.ru)&&has(b.ru)&&b.ru.toLowerCase().slice(0,5)===w.ru.toLowerCase().slice(0,5)));if(!same)return true;join(b,w);return false})}
+var EF=window.EF||{v:{},n:{}},W=merge(window.EW);
+function esc(s){return String(s==null?'':s).replace(/&(?!#?\w+;)/g,'&amp;').replace(/</g,'&lt;')}
+function has(x){return x&&x!=='—'}
+function det(title,fn){B.push(fn);return '<details class="st-c glass-card" style="padding:.3rem 1.1rem" data-i="'+(B.length-1)+'"><summary>'+title+'</summary><div></div></details>'}
+function head(w){return w.en.toLowerCase().replace(/\(.*?\)/g,'').trim().replace(/^(to|a|an|the) /,'')}
+function word(w){var k=w.en.trim().replace(/^to /,''),f=/^to /.test(w.en)?EF.v[k]:EF.n[k];
+var more=(has(w.col)?'<div class="l"><span class="m">Сочетания: </span>'+w.col+'</div>':'')+(has(w.mn)?'<div class="l"><span class="m">Подсказка: </span>'+w.mn+'</div>':'')+(has(w.def)?'<div class="l"><span class="m">Значение: </span>'+esc(w.def)+'</div>':'');
+return '<div class="wd"><div><b lang="en">'+((window.EMO||{})[w.en]||'')+' '+esc(w.en)+'</b>'+(has(w.tr)?' <span class="m">['+esc(w.tr)+']</span>':'')+(f?'<small>'+esc(f)+'</small>':'')+'</div><div>'+esc(w.ru)+(has(w.de)?'<div class="m">'+esc(w.de)+'</div>':'')+'</div>'+((window.DEFS||{})[w.en]?'<div class="ex" style="grid-column:1/-1;color:#b8c7ff">📖 '+(window.DEFS||{})[w.en].replace(/</g,'&lt;')+'</div>':'')+(has(w.ex)?'<div class="ex">'+esc(w.ex)+'</div>':'')+(more?'<div class="ex">'+det('📇 Подробнее',function(){return more})+'</div>':'')+'</div>'}
+function idiom(r){return '<div class="lr"><div lang="en">'+esc(r[0])+'<small>'+esc(r[1]||'')+'</small></div><div>'+esc(r[3]||'')+(r[5]?'<small class="g">🇩🇪 '+esc(r[5])+'</small>':'')+'<small class="m">'+(r[2]?'буквально: '+esc(r[2]):'')+'</small></div><div class="ex" style="grid-column:span 2">'+esc(r[4]||'')+'</div></div>'}
+function S_(v){var a=SF(v,/[äöüß]/.test(v)?'de':'en'),b=SF(v,'de');return function(t){return a(t)||b(t)}}
+function group(g){if(g.data)return g.data;
+var ru=new RegExp('(?<!\\p{L})(?:'+g[2]+')','iu'),seeds=g[3].split(' '),res={w:[],i:[]},a=[],b=[];
+W.forEach(function(w){var k=head(w);if(seeds.indexOf(k)>=0)a.push(w);else if(ru.test(w.ru||''))b.push(w)});
+b.sort(function(x,y){return head(x).split(' ').length-head(y).split(' ').length});res.w=a.concat(b);
+window.IDI.forEach(function(c){c[1].forEach(function(r){if(ru.test(r[3]||''))res.i.push(r)})});
+return g.data=res}
+function paged(a,fn){var id='p'+Math.random().toString(36).slice(2);PG[id]={a:a,fn:fn,n:100};return '<div id="'+id+'">'+a.slice(0,100).map(fn).join('')+'</div>'+(a.length>100?'<button class="more" data-p="'+id+'">Показать ещё</button>':'')}
+var NAMES={w:'Слова',i:'Идиомы'},R={w:word,i:idiom};
+function groupHtml(g){var r=group(g),out='';['w','i'].forEach(function(k){if(r[k].length)out+='<div class="sh">'+NAMES[k]+' · '+r[k].length+'</div>'+paged(r[k],R[k])});return out||'<p class="m">Пока пусто.</p>'}
+function groupList(a){return a.map(function(g){return det('🧩 '+esc(g[1]),function(){return groupHtml(g)})}).join('')}
+function groupsFor(v){var low=v.toLowerCase().replace(/^to /,''),st=low.length>4?low.slice(0,-2):low;
+return window.SINN.filter(function(g){return (' '+g[1].toLowerCase().replace(/·/g,' ')).indexOf(' '+st)>=0||g[3].split(' ').indexOf(low)>=0||new RegExp('^(?:'+g[2]+')','iu').test(low)})}
+function found(v){var t=S_(v),low=v.toLowerCase().replace(/^to /,''),rank=[[],[],[],[],[]],res={w:[],i:[]};
+W.forEach(function(w){if(!t(w.en+' '+w.ru+' '+w.de))return;var k=head(w),one=k.indexOf(' ')<0;
+rank[k===low?0:one&&t(k)&&k.indexOf(low)<0?1:k.indexOf(low)===0?2:t(w.en)?3:4].push(w)});
+[1,2].forEach(function(n){rank[n].sort(function(a,b){return head(a).length-head(b).length})});res.w=[].concat.apply([],rank);
+window.IDI.forEach(function(c){c[1].forEach(function(r){if(t(r.join(' ')))res.i.push(r)})});
+return res}
+var cache,cv,lim={},LIM={w:30,i:15};
+function results(v){if(tab==='m'){var gs=groupsFor(v);cnt.textContent='Групп по смыслу: '+gs.length;return groupList(gs)||'<p>Такой группы нет. Нажмите «Всё», чтобы искать по всем словам.</p>'}
+if(v!==cv){cv=v;cache=found(v);lim={}}
+var keys=tab==='all'?['w','i']:[tab],html='',total=0;
+keys.forEach(function(k){var a=cache[k];total+=a.length;if(!a.length)return;var n=lim[k]||(tab==='all'?LIM[k]:LIM[k]*4);
+html+='<div class="sh">'+NAMES[k]+' · '+a.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+a.slice(0,n).map(R[k]).join('')+'</div>';
+if(a.length>n)html+='<button class="more" data-k="'+k+'" data-n="'+(n+50)+'">Показать ещё ('+(a.length-n)+')</button>'});
+cnt.textContent='Найдено: '+total;if(tab==='all')html=groupList(groupsFor(v))+html;return html||'<p>Ничего не найдено.</p>'}
+var NI=window.IDI.reduce(function(n,c){return n+c[1].length},0);
+function browse(){var html='';cnt.textContent=W.length+' слов · '+NI+' идиом';
+if(tab==='all')return '<p class="m">Наберите слово в любой форме (went, taken, children, ходить) — покажу перевод, формы, пример и идиомы. Или откройте вкладку.</p>';
+if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])})}
+if(tab==='w'){var G={};W.forEach(function(w){(G[w.g]=G[w.g]||[]).push(w)});Object.keys(G).forEach(function(g){html+=det(esc((window.EW_GROUPS||{})[g]||g)+' · '+G[g].length,function(){return paged(G[g],word)})})}
+if(tab==='i')window.IDI.forEach(function(c){html+=det(esc(c[0])+' · '+c[1].length,function(){return c[1].map(idiom).join('')})});
+return html}
+function random(){var a=[],s={};while(a.length<10){var i=Math.random()*W.length|0;if(!s[i]){s[i]=1;a.push(W[i])}}
+cnt.textContent='10 случайных слов из '+W.length;var btn='<button class="more" data-r="1" style="margin:.4rem 0">🎲 Ещё 10</button>';
+return btn+'<div class="glass-card" style="padding:.4rem 1.1rem">'+a.map(word).join('')+'</div>'+btn}
+function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='r'?random():v.length>1?results(v):browse()}
+function mark(){[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t===tab)})}
+list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=B[d.dataset.i]()},true);
+list.onclick=function(e){var b=e.target;if(!b.classList.contains('more'))return;
+if(b.dataset.r){draw();$('tabs').scrollIntoView();return}
+if(b.dataset.p){var p=PG[b.dataset.p];$(b.dataset.p).insertAdjacentHTML('beforeend',p.a.slice(p.n,p.n+200).map(p.fn).join(''));p.n+=200;if(p.n>=p.a.length)b.remove();return}
+lim[b.dataset.k]=+b.dataset.n;var y=window.scrollY;draw();window.scrollTo(0,y)};
+q.oninput=function(){if(tab==='r'){tab='all';mark()}clearTimeout(T);T=setTimeout(draw,300)};
+$('tabs').onclick=function(e){var k=e.target.dataset.t;if(!k)return;tab=k;mark();draw()};
+var p=new URLSearchParams(location.search).get('q');if(p)q.value=p;
+draw();
+    </script>
+    <script src="js/nav-dropdown.js" defer></script>
+</body>
+</html>
