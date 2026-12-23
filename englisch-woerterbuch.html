@@ -55,15 +55,16 @@
         </nav>
         <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Английский словарь</h1><p id="cnt"></p></div>
         <div class="st-bar"><input id="q" type="search" placeholder="Слово в любой форме: went, taken, children …"></div>
-        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="w">Слова</button><button data-t="i">Идиомы</button><a href="englisch-alle-woerter.html">🎤 Говорить</a></div>
+        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="w">Слова</button><button data-t="i">Идиомы</button><a href="englisch-alle-woerter.html">🎤 Говорить</a></div>
         <div id="list"></div>
     </div>
     <script src="js/en-emoji.js?v=1"></script>
     <script src="js/en-def.js?v=1"></script>
     <script src="js/en-words-everything.js?v=8"></script>
     <script src="js/en-forms.js?v=2"></script>
-    <script src="js/de-forms.js?v=5"></script>
-    <script src="js/search-forms.js?v=3"></script>
+    <script src="js/de-forms.js?v=24"></script>
+    <script src="js/search-forms.js?v=4"></script>
+    <script src="js/review.js?v=1"></script>
     <script src="js/en-idioms.js?v=2"></script>
     <script src="js/en-sinn.js?v=1"></script>
     <script>
@@ -88,7 +89,7 @@ function det(title,fn){B.push(fn);return '<details class="st-c glass-card" style
 function head(w){return w.en.toLowerCase().replace(/\(.*?\)/g,'').trim().replace(/^(to|a|an|the) /,'')}
 function word(w){var k=w.en.trim().replace(/^to /,''),f=/^to /.test(w.en)?EF.v[k]:EF.n[k];
 var more=(has(w.col)?'<div class="l"><span class="m">Сочетания: </span>'+w.col+'</div>':'')+(has(w.mn)?'<div class="l"><span class="m">Подсказка: </span>'+w.mn+'</div>':'')+(has(w.def)?'<div class="l"><span class="m">Значение: </span>'+esc(w.def)+'</div>':'');
-return '<div class="wd"><div><b lang="en">'+((window.EMO||{})[w.en]||'')+' '+esc(w.en)+'</b>'+(has(w.tr)?' <span class="m">['+esc(w.tr)+']</span>':'')+(f?'<small>'+esc(f)+'</small>':'')+'</div><div>'+esc(w.ru)+(has(w.de)?'<div class="m">'+esc(w.de)+'</div>':'')+'</div>'+((window.DEFS||{})[w.en]?'<div class="ex" style="grid-column:1/-1;color:#b8c7ff">📖 '+(window.DEFS||{})[w.en].replace(/</g,'&lt;')+'</div>':'')+(has(w.ex)?'<div class="ex">'+esc(w.ex)+'</div>':'')+(more?'<div class="ex">'+det('📇 Подробнее',function(){return more})+'</div>':'')+'</div>'}
+return '<div class="wd"><div><b lang="en">'+((window.EMO||{})[w.en]||'')+' '+esc(w.en)+'</b>'+(has(w.tr)?' <span class="m">['+esc(w.tr)+']</span>':'')+(f?'<small>'+esc(f)+'</small>':'')+'<div style="margin-top:.3rem">'+RV.btn(w.en)+'</div></div><div>'+esc(w.ru)+(has(w.de)?'<div class="m">'+esc(w.de)+'</div>':'')+'</div>'+((window.DEFS||{})[w.en]?'<div class="ex" style="grid-column:1/-1;color:#b8c7ff">📖 '+(window.DEFS||{})[w.en].replace(/</g,'&lt;')+'</div>':'')+(has(w.ex)?'<div class="ex">'+esc(w.ex)+'</div>':'')+(more?'<div class="ex">'+det('📇 Подробнее',function(){return more})+'</div>':'')+'</div>'}
 function idiom(r){return '<div class="lr"><div lang="en">'+esc(r[0])+'<small>'+esc(r[1]||'')+'</small></div><div>'+esc(r[3]||'')+(r[5]?'<small class="g">🇩🇪 '+esc(r[5])+'</small>':'')+'<small class="m">'+(r[2]?'буквально: '+esc(r[2]):'')+'</small></div><div class="ex" style="grid-column:span 2">'+esc(r[4]||'')+'</div></div>'}
 function S_(v){var a=SF(v,/[äöüß]/.test(v)?'de':'en'),b=SF(v,'de');return function(t){return a(t)||b(t)}}
 function group(g){if(g.data)return g.data;
@@ -127,17 +128,18 @@ return html}
 function random(){var a=[],s={};while(a.length<10){var i=Math.random()*W.length|0;if(!s[i]){s[i]=1;a.push(W[i])}}
 cnt.textContent='10 случайных слов из '+W.length;var btn='<button class="more" data-r="1" style="margin:.4rem 0">🎲 Ещё 10</button>';
 return btn+'<div class="glass-card" style="padding:.4rem 1.1rem">'+a.map(word).join('')+'</div>'+btn}
-function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='r'?random():v.length>1?results(v):browse()}
+var RV=window.Review({lang:'en',list:list,words:function(){return W},key:function(w){return w.en},view:function(w){return {word:w.en,tr:w.ru||'',more:[w.tr&&'['+w.tr+']',w.de].filter(Boolean).join(' · '),ex:w.ex&&w.ex!=='—'?w.ex:''}},redraw:function(){draw()}});
+function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():v.length>1?results(v):browse()}
 function mark(){[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t===tab)})}
 list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=B[d.dataset.i]()},true);
 list.onclick=function(e){var b=e.target;if(!b.classList.contains('more'))return;
 if(b.dataset.r){draw();$('tabs').scrollIntoView();return}
 if(b.dataset.p){var p=PG[b.dataset.p];$(b.dataset.p).insertAdjacentHTML('beforeend',p.a.slice(p.n,p.n+200).map(p.fn).join(''));p.n+=200;if(p.n>=p.a.length)b.remove();return}
 lim[b.dataset.k]=+b.dataset.n;var y=window.scrollY;draw();window.scrollTo(0,y)};
-q.oninput=function(){if(tab==='r'){tab='all';mark()}clearTimeout(T);T=setTimeout(draw,300)};
+q.oninput=function(){if(tab==='r'||tab==='p'){tab='all';mark()}clearTimeout(T);T=setTimeout(draw,300)};
 $('tabs').onclick=function(e){var k=e.target.dataset.t;if(!k)return;tab=k;mark();draw()};
 var p=new URLSearchParams(location.search).get('q');if(p)q.value=p;
-draw();
+draw();RV.badge();
     </script>
     <script src="js/nav-dropdown.js" defer></script>
 </body>

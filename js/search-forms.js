@@ -38,6 +38,7 @@
       if(g)c.push(g[1]+g[2]+'en',g[1]+g[2]+'n');
       var z=t.match(/^(.+?)zu(.{3,}(en|n))$/);if(z)c.push(z[1]+z[2]);
       var p=t.match(/^(.{2,}(?:en|eln|ern))d(e|en|er|es|em)?$/);if(p){out.add(p[1]);c.push(p[1])}
+      var adj=t.match(/^(.{4,}?)(e|en|er|es|em)$/);if(adj)out.add(adj[1]); /* zerfahrenes → zerfahren */
       c.forEach(function(x){if(I.fwd.has(x))out.add(x);(I.rev.get(x)||[]).forEach(function(l){out.add(l)})});
     }else{
       [[/ies$/,'y'],[/ied$/,'y'],[/es$/,''],[/s$/,''],[/ed$/,''],[/ed$/,'e'],[/d$/,''],[/ing$/,''],[/ing$/,'e'],[/(.)\1(ing|ed)$/,'$1'],[/er$/,''],[/est$/,'']].forEach(function(r){
