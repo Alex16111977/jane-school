@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Живой немецкий | NeoStudy</title>
+    <style>.st-c{margin:.7rem 0}.st-c summary{cursor:pointer;font-weight:700;padding:.6rem 0}.st-bar{display:flex}#q{flex:1;padding:.6rem .9rem;border-radius:.6rem;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:inherit}.h{color:#c4b5fd;font-weight:700;margin:.9rem 0 .3rem}.m{color:rgba(226,232,240,.6)}.lr{display:grid;grid-template-columns:1.1fr 1.3fr 1.2fr 1.3fr;gap:.3rem 1rem;padding:.6rem 0;border-bottom:1px solid rgba(255,255,255,.08);white-space:pre-line}.lr>div:first-child{font-weight:700}.lr small{display:block;font-weight:400;color:rgba(226,232,240,.55)}.g{color:#5eead4}.v{color:#c4b5fd}.r{color:#fca5a5}@media(max-width:700px){.lr{grid-template-columns:1fr}.lh{display:none}}.lh{font-size:.8rem;color:rgba(226,232,240,.45)}.lh>div:first-child{font-weight:400}</style>
+    <link rel="stylesheet" href="css/style.css?v=11">
+    <link rel="stylesheet" href="css/englisch.css?v=10">
+</head>
+<body class="dark-theme page-bg-image" style="background: transparent">
+    <div style="position:fixed;inset:0;z-index:0;pointer-events:none">
+        <img src="img/paris.webp" alt="" style="width:100%;height:100%;object-fit:cover;object-position:center 45%">
+        <div style="position:absolute;inset:0;background:rgba(10,10,20,0.82)"></div>
+    </div>
+    <nav class="navbar navbar-transparent">
+        <a href="index.html" class="logo">NeoStudy</a>
+        <div class="nav-links">
+            <a href="index.html">Startseite</a>
+            <div class="nav-dd">
+                <span class="nav-dd-btn" tabindex="0">Fächer ▾</span>
+                <div class="nav-dd-menu">
+                    <a href="mathe.html">Mathematik</a>
+                    <a href="egb.html">EGB</a>
+                </div>
+            </div>
+            <a href="englisch.html">Englisch</a>
+            <a href="deutsch.html" class="active">Deutsch</a>
+            <div class="nav-dd">
+                <span class="nav-dd-btn" tabindex="0">Vokabeln ▾</span>
+                <div class="nav-dd-menu">
+                    <a href="vokabeln.html">Vokabeln</a>
+                    <a href="englisch-vokabeln.html">Vocabulary</a>
+                </div>
+            </div>
+            <a href="gallery.html">Gallery</a>
+            <a href="study-tips.html">How to Study</a>
+        </div>
+    </nav>
+
+    <div class="page-content page-with-bg">
+        <nav class="breadcrumbs">
+            <a href="index.html">Startseite</a>
+            <span class="separator">&#8250;</span>
+            <a href="deutsch.html">Deutsch</a>
+            <span class="separator">&#8250;</span>
+            <span class="current">Живой немецкий</span>
+        </nav>
+        <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Живой немецкий</h1><p id="cnt"></p></div>
+        <div class="st-bar"><input id="q" placeholder="Suche / поиск …"></div>
+        <div id="list"></div>
+    </div>
+    <script src="js/de-forms.js?v=5"></script>
+    <script src="js/search-forms.js?v=3"></script>
+    <script src="js/de-lebendig.js?v=1"></script>
+    <script>
+var list=document.getElementById('list'),q=document.getElementById('q'),cnt=document.getElementById('cnt'),B=[],T;
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
+function det(title,i){return '<details class="st-c glass-card" style="padding:.3rem 1.1rem" data-i="'+i+'"><summary>'+title+'</summary><div></div></details>'}
+list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=body(B[d.dataset.i])},true);
+q.oninput=function(){clearTimeout(T);T=setTimeout(draw,250)};
+
+function unwrap(s){var o=[];s.split('\n').forEach(function(l){if(!o.length||/^[▸●\[]/.test(l)||/\]$/.test(o[o.length-1]))o.push(l);else o[o.length-1]+=' '+l});return o}
+function cell(s,i){var c=0;return unwrap(s).map(function(l){if(l[0]==='●')return '<span class="'+['g','v','r'][c++%3]+'">'+esc(l)+'</span>';if(l[0]==='['&&i===0)return '<small>'+esc(l)+'</small>';if(l[0]==='▸')return '<span class="m">'+esc(l)+'</span>';return esc(l)}).join('\n')}
+function row(r,n){var st=n&&n<4?' style="grid-template-columns:repeat('+n+',1fr)"':n>4?' style="grid-template-columns:repeat('+n+',minmax(0,1fr))"':'';return '<div class="lr"'+st+'>'+r.map(function(x,i){return '<div>'+cell(x,i)+'</div>'}).join('')+'</div>'}
+function body(s){return s.b.map(function(b){if(b.h)return '<div class="h">'+esc(b.h)+'</div>';if(b.p)return '<p>'+esc(b.p)+'</p>';var n=b.head.length;return row(b.head,n).replace('class="lr"','class="lr lh"')+b.r.map(function(r){return row(r,n)}).join('')}).join('')}
+function draw(){var v=q.value.trim().toLowerCase(),html='',rows=0;B=[];
+window.LEB.forEach(function(s){var x=s;if(v){x={t:s.t,b:[]};s.b.forEach(function(b){if(b.r){var r=b.r.filter(function(r){return SF(v)(r.join(' ').replace(/\n/g,' '))});if(r.length)x.b.push({head:b.head,r:r})}else if(SF(v)(b.p||b.h))x.b.push(b)});if(!x.b.length)return}
+var n=0;x.b.forEach(function(b){if(b.r)n+=b.r.length});rows+=n;B.push(x);html+=det(esc(x.t)+(n?' · '+n:''),B.length-1)});
+list.innerHTML=html||'<p>Ничего не найдено.</p>';cnt.textContent=rows+' выражений и фраз: перевод, транскрипция, когда сказать'}
+draw();
+    </script>
+    <script src="js/nav-dropdown.js" defer></script>
+</body>
+</html>
