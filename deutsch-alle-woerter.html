@@ -70,7 +70,10 @@
 <div class="ew-tabs" id="tabs"></div>
 <div id="view"></div>
 </div>
-<script src="js/de-words-all.js?v=9"></script>
+<script src="js/search-forms.js?v=3"></script>
+<script src="js/de-emoji.js?v=1"></script>
+    <script src="js/de-def.js?v=1"></script>
+    <script src="js/de-words-all.js?v=10"></script>
 <script src="js/de-mnemo.js?v=2"></script>
 <script src="js/de-forms.js?v=5"></script>
 <script>
@@ -168,7 +171,7 @@ function formsLine(d){var f=(window.DF||{})[d];if(!f)return '';
  return '<small style="display:block;font-weight:400;color:#c4b5fd">'+(f==='kein Plural'||f==='nur Plural'?'':/^(der|die|das) /.test(d)?'Pl. ':'')+esc(f)+'</small>'}
 function card(w,i,hid){var k=KIDS[i]||[],ex=w.ex&&w.ex!=='—'?w.ex:'',m=(window.DM||{})[w.de];
  k.forEach(function(c){var x=W[c.i].ex;if(c.lab==='Управление'&&x&&x!=='—'&&!c.used){ex=x}});
- return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr"><div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+(m?m.e+' ':'')+art(w.de)+formsLine(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+(w.en?'<br><small style="color:#9cc7f5">'+esc(w.en)+'</small>':'')+'</div>'
+ return '<div class="ew-row" style="grid-template-columns:1fr 1.4fr">'+((window.DEFS||{})[w.de]?'<div class="ex" style="grid-column:1/-1;order:5;color:#b8c7ff">📖 '+(window.DEFS||{})[w.de].replace(/</g,'&lt;')+'</div>':'')+'<div class="en" data-i="'+i+'"><i class="ew-f f'+w.f+'" title="'+['','häufig','mittel','selten'][w.f]+'"></i>'+(m?m.e+' ':((window.EMO||{})[w.de]||'')+' ')+art(w.de)+formsLine(w.de)+'</div><div class="ru"'+(hid?' style="filter:blur(7px)" onclick="this.style.filter=\'none\'"':'')+'>'+esc(w.ru)+(w.en?'<br><small style="color:#9cc7f5">'+esc(w.en)+'</small>':'')+'</div>'
  +(m?'<div class="ex" style="grid-column:1/3;color:#f9c6e0">'+esc(m.m)+'</div>':'')+(ex?'<div class="ex" style="grid-column:1/3">'+esc(ex)+'</div>':'')
  +(k.length?'<details class="gr"><summary>Грамматика</summary>'+k.map(function(c){var v=W[c.i];return '<div><span>'+c.lab+'</span><b>'+art(v.de)+'</b> <em>'+esc(v.ru)+'</em></div>'}).join('')+'</details>':'')+'</div>'}
 
@@ -177,7 +180,7 @@ function vList(){LIM=300;
   function draw(){var q=$('#q').value.toLowerCase(),g=$('#grp').value,hid=$('#hid').checked,html='',n=0;
     W.forEach(function(w,i){if(CHILD[i])return;var all=[w].concat((KIDS[i]||[]).map(function(c){return W[c.i]}));
       if(!all.some(function(v){return(!g||v.g===g)&&(!FQ||v.f===FQ)}))return;
-      if(q&&!all.some(function(v){return(v.de+' '+v.ru+' '+(v.en||'')).toLowerCase().indexOf(q)>=0}))return;if(n++>=LIM)return;
+      if(q&&!all.some(function(v){return SF(q,'de')(v.de+' '+v.ru+' '+(v.en||''))}))return;if(n++>=LIM)return;
       html+=card(w,i,hid)});
     $('#rows').innerHTML='<p class="ew-prog">'+Math.min(n,LIM)+' von '+n+' Karten angezeigt</p>'+html+(n>LIM?'<div class="ew-btns"><button class="ew-b" id="more">▼ Mehr anzeigen (+300)</button><button class="ew-b m" id="allb">Alle '+n+' anzeigen</button></div>':'');var mb=$('#more');if(mb){mb.onclick=function(){LIM+=300;draw()};$('#allb').onclick=function(){LIM=1e9;draw()}}}
   $('#q').oninput=function(){LIM=300;draw()};$('#grp').onchange=function(){LIM=300;draw()};$('#hid').onchange=draw;

@@ -50,13 +50,15 @@
         <div class="st-bar"><input id="q" placeholder="Suche: DE / UA …"><label><input type="checkbox" id="hid"> Übersetzung verdecken</label></div>
         <div id="list"></div>
     </div>
+    <script src="js/de-forms.js?v=5"></script>
+    <script src="js/search-forms.js?v=3"></script>
     <script src="js/de-saetze.js?v=2"></script>
     <script>
     (function(){
       var L=window.SATZ,list=document.getElementById('list'),q=document.getElementById('q');
       function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
       function draw(){var v=q.value.toLowerCase(),n=0,html='';
-        L.forEach(function(c){var r=c.s.filter(function(x){return !v||(x[0]+' '+x[1]).toLowerCase().indexOf(v)>=0});if(!r.length)return;n+=r.length;
+        L.forEach(function(c){var r=c.s.filter(function(x){return !v||SF(v)(x[0]+' '+x[1])});if(!r.length)return;n+=r.length;
           html+='<details class="st-c glass-card" style="padding:.3rem 1.1rem"'+(v?' open':'')+'><summary>'+esc(c.t)+' · '+r.length+'</summary>'+r.map(function(x){return '<div class="st-r"><div lang="de">'+esc(x[0])+'</div><span>'+esc(x[1])+'</span></div>'}).join('')+'</details>'});
         list.innerHTML=html||'<p>Nichts gefunden.</p>';document.getElementById('cnt').textContent=n+' Sätze mit ukrainischer Übersetzung'}
       q.oninput=draw;
