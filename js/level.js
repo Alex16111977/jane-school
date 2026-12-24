@@ -1,0 +1,12 @@
+/* фильтр словаря по уровню A1–C2 (window.LEVELS={слово:уровень}) */
+window.Level=function(o){
+  var cur='',L=window.LEVELS||{},all=o.words,cache={'':all};
+  var box=document.createElement('div');box.style.cssText='display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0';
+  box.innerHTML=['','A1','A2','B1','B2','C1','C2'].map(function(l){return '<button type="button" class="rvb'+(l?'':' on')+'" data-l="'+l+'">'+(l||'⭐ Все уровни')+'</button>'}).join('');
+  o.after.parentNode.insertBefore(box,o.after.nextSibling);
+  box.onclick=function(e){var b=e.target.closest('[data-l]');if(!b)return;cur=b.getAttribute('data-l');
+    [].forEach.call(box.children,function(x){x.classList.toggle('on',x===b)});o.change()};
+  return {cur:function(){return cur},
+    words:function(){return cache[cur]||(cache[cur]=all.filter(function(w){return L[o.key(w)]===cur}))},
+    badge:function(k){return L[k]?' <span class="m" style="font-size:.7rem;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 .3rem">'+L[k]+'</span>':''}}
+};

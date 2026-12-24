@@ -58,13 +58,16 @@
         <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="w">Слова</button><button data-t="i">Идиомы</button><a href="englisch-alle-woerter.html">🎤 Говорить</a></div>
         <div id="list"></div>
     </div>
-    <script src="js/en-emoji.js?v=1"></script>
-    <script src="js/en-def.js?v=1"></script>
-    <script src="js/en-words-everything.js?v=8"></script>
-    <script src="js/en-forms.js?v=2"></script>
-    <script src="js/de-forms.js?v=24"></script>
+    <script src="js/en-emoji.js?v=5"></script>
+    <script src="js/en-def.js?v=5"></script>
+    <script src="js/en-words-everything.js?v=13"></script>
+    <script src="js/en-forms.js?v=6"></script>
+    <script src="js/de-forms.js?v=45"></script>
     <script src="js/search-forms.js?v=4"></script>
-    <script src="js/review.js?v=1"></script>
+    <script src="js/en-notes.js?v=1"></script>
+    <script src="js/en-levels.js?v=8"></script>
+    <script src="js/level.js?v=1"></script>
+    <script src="js/review.js?v=3"></script>
     <script src="js/en-idioms.js?v=2"></script>
     <script src="js/en-sinn.js?v=1"></script>
     <script>
@@ -87,9 +90,11 @@ function esc(s){return String(s==null?'':s).replace(/&(?!#?\w+;)/g,'&amp;').repl
 function has(x){return x&&x!=='—'}
 function det(title,fn){B.push(fn);return '<details class="st-c glass-card" style="padding:.3rem 1.1rem" data-i="'+(B.length-1)+'"><summary>'+title+'</summary><div></div></details>'}
 function head(w){return w.en.toLowerCase().replace(/\(.*?\)/g,'').trim().replace(/^(to|a|an|the) /,'')}
+/* глаголы, предлог, стиль, с чем не путать */
+function notes(k){var n=(window.NOTES||{})[k];if(!n)return '';var h='';[['🔗 ','#86efac'],['🧷 ','#fcd34d'],['🏷️ ','#f9a8d4'],['⚠️ не путать: ','#fdba74']].forEach(function(p,i){if(n[i])h+='<div class="ex" style="grid-column:1/-1;color:'+p[1]+'">'+p[0]+esc(n[i])+'</div>'});return h}
 function word(w){var k=w.en.trim().replace(/^to /,''),f=/^to /.test(w.en)?EF.v[k]:EF.n[k];
 var more=(has(w.col)?'<div class="l"><span class="m">Сочетания: </span>'+w.col+'</div>':'')+(has(w.mn)?'<div class="l"><span class="m">Подсказка: </span>'+w.mn+'</div>':'')+(has(w.def)?'<div class="l"><span class="m">Значение: </span>'+esc(w.def)+'</div>':'');
-return '<div class="wd"><div><b lang="en">'+((window.EMO||{})[w.en]||'')+' '+esc(w.en)+'</b>'+(has(w.tr)?' <span class="m">['+esc(w.tr)+']</span>':'')+(f?'<small>'+esc(f)+'</small>':'')+'<div style="margin-top:.3rem">'+RV.btn(w.en)+'</div></div><div>'+esc(w.ru)+(has(w.de)?'<div class="m">'+esc(w.de)+'</div>':'')+'</div>'+((window.DEFS||{})[w.en]?'<div class="ex" style="grid-column:1/-1;color:#b8c7ff">📖 '+(window.DEFS||{})[w.en].replace(/</g,'&lt;')+'</div>':'')+(has(w.ex)?'<div class="ex">'+esc(w.ex)+'</div>':'')+(more?'<div class="ex">'+det('📇 Подробнее',function(){return more})+'</div>':'')+'</div>'}
+return '<div class="wd"><div><b lang="en">'+((window.EMO||{})[w.en]||'')+' '+esc(w.en)+'</b>'+LV.badge(w.en)+(has(w.tr)?' <span class="m">['+esc(w.tr)+']</span>':'')+(f?'<small>'+esc(f)+'</small>':'')+'<div style="margin-top:.3rem">'+RV.btn(w.en)+'</div></div><div>'+esc(w.ru)+(has(w.de)?'<div class="m">'+esc(w.de)+'</div>':'')+'</div>'+notes(w.en)+((window.DEFS||{})[w.en]?'<div class="ex" style="grid-column:1/-1;color:#b8c7ff">📖 '+(window.DEFS||{})[w.en].replace(/</g,'&lt;')+'</div>':'')+(has(w.ex)?'<div class="ex">'+esc(w.ex)+'</div>':'')+(more?'<div class="ex">'+det('📇 Подробнее',function(){return more})+'</div>':'')+'</div>'}
 function idiom(r){return '<div class="lr"><div lang="en">'+esc(r[0])+'<small>'+esc(r[1]||'')+'</small></div><div>'+esc(r[3]||'')+(r[5]?'<small class="g">🇩🇪 '+esc(r[5])+'</small>':'')+'<small class="m">'+(r[2]?'буквально: '+esc(r[2]):'')+'</small></div><div class="ex" style="grid-column:span 2">'+esc(r[4]||'')+'</div></div>'}
 function S_(v){var a=SF(v,/[äöüß]/.test(v)?'de':'en'),b=SF(v,'de');return function(t){return a(t)||b(t)}}
 function group(g){if(g.data)return g.data;
@@ -105,7 +110,7 @@ function groupList(a){return a.map(function(g){return det('🧩 '+esc(g[1]),func
 function groupsFor(v){var low=v.toLowerCase().replace(/^to /,''),st=low.length>4?low.slice(0,-2):low;
 return window.SINN.filter(function(g){return (' '+g[1].toLowerCase().replace(/·/g,' ')).indexOf(' '+st)>=0||g[3].split(' ').indexOf(low)>=0||new RegExp('^(?:'+g[2]+')','iu').test(low)})}
 function found(v){var t=S_(v),low=v.toLowerCase().replace(/^to /,''),rank=[[],[],[],[],[]],res={w:[],i:[]};
-W.forEach(function(w){if(!t(w.en+' '+w.ru+' '+w.de))return;var k=head(w),one=k.indexOf(' ')<0;
+LV.words().forEach(function(w){if(!t(w.en+' '+w.ru+' '+w.de))return;var k=head(w),one=k.indexOf(' ')<0;
 rank[k===low?0:one&&t(k)&&k.indexOf(low)<0?1:k.indexOf(low)===0?2:t(w.en)?3:4].push(w)});
 [1,2].forEach(function(n){rank[n].sort(function(a,b){return head(a).length-head(b).length})});res.w=[].concat.apply([],rank);
 window.IDI.forEach(function(c){c[1].forEach(function(r){if(t(r.join(' ')))res.i.push(r)})});
@@ -120,15 +125,18 @@ if(a.length>n)html+='<button class="more" data-k="'+k+'" data-n="'+(n+50)+'">П�
 cnt.textContent='Найдено: '+total;if(tab==='all')html=groupList(groupsFor(v))+html;return html||'<p>Ничего не найдено.</p>'}
 var NI=window.IDI.reduce(function(n,c){return n+c[1].length},0);
 function browse(){var html='';cnt.textContent=W.length+' слов · '+NI+' идиом';
+var LW=LV.words();if(LV.cur()&&(tab==='all'||tab==='w'))cnt.textContent='Уровень '+LV.cur()+': '+LW.length+' слов';
+if(tab==='all'&&LV.cur())return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(LW,word)+'</div>';
 if(tab==='all')return '<p class="m">Наберите слово в любой форме (went, taken, children, ходить) — покажу перевод, формы, пример и идиомы. Или откройте вкладку.</p>';
 if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])})}
-if(tab==='w'){var G={};W.forEach(function(w){(G[w.g]=G[w.g]||[]).push(w)});Object.keys(G).forEach(function(g){html+=det(esc((window.EW_GROUPS||{})[g]||g)+' · '+G[g].length,function(){return paged(G[g],word)})})}
+if(tab==='w'){var G={};LW.forEach(function(w){(G[w.g]=G[w.g]||[]).push(w)});Object.keys(G).forEach(function(g){html+=det(esc((window.EW_GROUPS||{})[g]||g)+' · '+G[g].length,function(){return paged(G[g],word)})})}
 if(tab==='i')window.IDI.forEach(function(c){html+=det(esc(c[0])+' · '+c[1].length,function(){return c[1].map(idiom).join('')})});
 return html}
-function random(){var a=[],s={};while(a.length<10){var i=Math.random()*W.length|0;if(!s[i]){s[i]=1;a.push(W[i])}}
+function random(){var W=LV.words(),a=[],s={};while(a.length<Math.min(10,W.length)){var i=Math.random()*W.length|0;if(!s[i]){s[i]=1;a.push(W[i])}}
 cnt.textContent='10 случайных слов из '+W.length;var btn='<button class="more" data-r="1" style="margin:.4rem 0">🎲 Ещё 10</button>';
 return btn+'<div class="glass-card" style="padding:.4rem 1.1rem">'+a.map(word).join('')+'</div>'+btn}
-var RV=window.Review({lang:'en',list:list,words:function(){return W},key:function(w){return w.en},view:function(w){return {word:w.en,tr:w.ru||'',more:[w.tr&&'['+w.tr+']',w.de].filter(Boolean).join(' · '),ex:w.ex&&w.ex!=='—'?w.ex:''}},redraw:function(){draw()}});
+var RV=window.Review({lang:'en',list:list,words:function(){return W},key:function(w){return w.en},view:function(w){return {word:w.en,tr:w.ru||'',more:[w.tr&&'['+w.tr+']',w.de].concat((window.NOTES||{})[w.en]||[]).filter(Boolean).join(' · '),ex:w.ex&&w.ex!=='—'?w.ex:''}},redraw:function(){draw()}});
+var LV=window.Level({words:W,key:function(w){return w.en},after:$('tabs'),change:function(){cv=null;draw()}});
 function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():v.length>1?results(v):browse()}
 function mark(){[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t===tab)})}
 list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=B[d.dataset.i]()},true);
