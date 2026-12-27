@@ -55,21 +55,22 @@
         </nav>
         <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Немецкий словарь</h1><p id="cnt"></p></div>
         <div class="st-bar"><input id="q" type="search" placeholder="Слово в любой форме: hängend, ging, Häuser …"></div>
-        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="w">Слова</button><button data-t="s">Фразы</button><button data-t="l">Живая речь</button><a href="deutsch-alle-woerter.html">🎤 Говорить</a></div>
+        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="v">🎬 Видео и песни</button><button data-t="w">Слова</button><button data-t="s">Фразы</button><button data-t="l">Живая речь</button><a href="deutsch-alle-woerter.html">🎤 Говорить</a></div>
         <div id="list"></div>
     </div>
-    <script src="js/de-emoji.js?v=40"></script>
-    <script src="js/de-def.js?v=41"></script>
-    <script src="js/de-words-all.js?v=52"></script>
-    <script src="js/de-forms.js?v=45"></script>
+    <script src="js/de-emoji.js?v=97"></script>
+    <script src="js/de-def.js?v=98"></script>
+    <script src="js/de-words-all.js?v=109"></script>
+    <script src="js/de-forms.js?v=102"></script>
     <script src="js/de-saetze.js?v=2"></script>
     <script src="js/de-lebendig.js?v=1"></script>
     <script>window.WK=[] /* раздел карточек убран: всё из них теперь обычные слова и фразы */</script>
     <script src="js/search-forms.js?v=4"></script>
     <script src="js/de-verbs.js?v=3"></script>
     <script src="js/de-notes.js?v=6"></script>
-    <script src="js/de-levels.js?v=16"></script>
-    <script src="js/level.js?v=1"></script>
+    <script src="js/de-levels.js?v=73"></script>
+    <script src="js/de-media.js?v=1"></script>
+    <script src="js/level.js?v=2"></script>
     <script src="js/review.js?v=3"></script>
     <script src="js/de-sinn.js?v=2"></script>
     <script>
@@ -153,13 +154,14 @@ var btn='<button class="more" data-r="1" style="margin:.4rem 0">🎲 Ещё 10</
 return btn+'<div class="glass-card" style="padding:.4rem 1.1rem">'+a.map(word).join('')+'</div>'+btn}
 var RV=window.Review({lang:'de',list:list,words:function(){return W},key:function(w){return w.de},view:function(w){return {word:w.de,tr:w.ru||w.en||'',more:[(window.DF||{})[w.de],w.en,(window.VERBS||{})[w.de]].concat((window.NOTES||{})[w.de]||[]).filter(Boolean).join(' · '),ex:w.ex&&w.ex!=='—'?w.ex:''}},redraw:function(){draw()}});
 var LV=window.Level({words:W,key:function(w){return w.de},after:$('tabs'),change:function(){cv=null;draw()}});
-function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():v.length>1?results(v):browse()}
+function media(){var a=LV.words().filter(function(w){return (window.MEDIA||{})[w.de]}).reverse();cnt.textContent='Из видео и песен: '+a.length+' слов (сначала новые)';return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(a,word)+'</div>'}
+function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():tab==='v'?media():v.length>1?results(v):browse()}
 list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=B[d.dataset.i]()},true);
 list.onclick=function(e){var b=e.target;if(!b.classList.contains('more'))return;
 if(b.dataset.r){draw();$('tabs').scrollIntoView();return}
 if(b.dataset.p){var p=PG[b.dataset.p];$(b.dataset.p).insertAdjacentHTML('beforeend',p.a.slice(p.n,p.n+200).map(p.fn).join(''));p.n+=200;if(p.n>=p.a.length)b.remove();return}
 lim[b.dataset.k]=+b.dataset.n;var y=window.scrollY;draw();window.scrollTo(0,y)};
-q.oninput=function(){if(tab==='r'||tab==='p'){tab='all';[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t==='all')})}clearTimeout(T);T=setTimeout(draw,300)};
+q.oninput=function(){if(tab==='r'||tab==='p'||tab==='v'){tab='all';[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t==='all')})}clearTimeout(T);T=setTimeout(draw,300)};
 $('tabs').onclick=function(e){var k=e.target.dataset.t;if(!k)return;tab=k;[].forEach.call(this.querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t===k)});draw()};
 var p=new URLSearchParams(location.search).get('q');if(p)q.value=p;
 draw();RV.badge();

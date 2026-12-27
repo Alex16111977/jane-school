@@ -8,5 +8,5 @@ window.Level=function(o){
     [].forEach.call(box.children,function(x){x.classList.toggle('on',x===b)});o.change()};
   return {cur:function(){return cur},
     words:function(){return cache[cur]||(cache[cur]=all.filter(function(w){return L[o.key(w)]===cur}))},
-    badge:function(k){return L[k]?' <span class="m" style="font-size:.7rem;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 .3rem">'+L[k]+'</span>':''}}
+    badge:function(k){return ((window.MEDIA||{})[k]?' <span title="из видео или песни" style="font-size:.8rem">🎬</span>':'')+(L[k]?' <span class="m" style="font-size:.7rem;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 .3rem">'+L[k]+'</span>':'')}}
 };
