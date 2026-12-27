@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>🎧 Слушать: немецкий и английский</title>
+<style>
+body{margin:0;background:#0f0b17;color:#e8e4ee;font:17px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;padding-bottom:9rem}
+main{max-width:720px;margin:0 auto;padding:1rem}
+a{color:#c4b5fd}
+h1{font-size:1.5rem;margin:.6rem 0}
+h2{font-size:1rem;color:#c4b5fd;margin:1.6rem 0 .4rem}
+button{font:inherit;color:inherit;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:.35rem .9rem;cursor:pointer}
+button.on{background:rgba(167,139,250,.24);border-color:#a78bfa}
+.eps{display:grid;gap:.6rem;margin:.8rem 0}
+.eps button{border-radius:14px;text-align:left;padding:.7rem 1rem}
+.eps small{display:block;opacity:.65;font-size:.82rem}
+.p{margin:.35rem 0;padding:.4rem .7rem;border-left:3px solid transparent;border-radius:8px;cursor:pointer}
+.p.now{background:rgba(167,139,250,.13);border-left-color:#a78bfa}
+.p .ru{display:none;color:#a9a2b8;font-size:.92rem;margin-top:.2rem}
+.showru .p .ru,.p.open .ru{display:block}
+.tr{float:right;font-size:.75rem;opacity:.55;padding:.05rem .5rem;margin-left:.5rem}
+#dock{position:fixed;left:0;right:0;bottom:0;background:#181222;border-top:1px solid rgba(255,255,255,.14);padding:.5rem .8rem .8rem}
+#dock>div{max-width:720px;margin:0 auto;display:flex;flex-wrap:wrap;gap:.4rem;align-items:center;justify-content:center;font-size:.9rem}
+#seek{width:100%;accent-color:#a78bfa}
+</style>
+</head>
+<body>
+<main>
+<a href="index.html">← На главную</a>
+<h1>🎧 Слушать</h1>
+<p>Выбери историю и нажми ▶. Нажмёшь на абзац, и звук начнётся с него. Кнопка «RU» показывает перевод.</p>
+<div class="eps" id="eps"></div>
+<div id="text"></div>
+</main>
+<div id="dock"><div>
+<input type="range" id="seek" min="0" max="1" step="1" value="0" aria-label="Перемотка">
+<button id="back">⏪ 10 с</button>
+<button id="play">▶</button>
+<button id="rate">Скорость 1×</button>
+<button id="all">Весь перевод</button>
+<span id="time"></span>
+</div></div>
+<audio id="au" preload="metadata"></audio>
+<script src="js/hoeren-de1.js"></script>
+<script src="js/hoeren-en1.js"></script>
+<script src="js/hoeren-de2.js"></script>
+<script src="js/hoeren-en2.js"></script>
+<script src="js/hoeren-de3.js"></script>
+<script src="js/hoeren-en3.js"></script>
+<script src="audio/hoeren-cues.js"></script>
+<script>
+const $=id=>document.getElementById(id), au=$('au'), RATES=[1,0.85,0.75,1.15];
+const store=(k,v)=>{try{return v===undefined?localStorage.getItem(k):localStorage.setItem(k,v)}catch(e){return null}};
+let ep, ps=[], now=-1, ri=0;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function open(id){
+  au.pause();
+  ep=HOEREN.find(e=>e.id===id)||HOEREN[0]; store('hoeren-ep',ep.id);
+  const cue=HOEREN_CUES[ep.id];
+  au.src='audio/hoeren__'+ep.id+'.m4a'; au.playbackRate=RATES[ri];
+  const at=+store('hoeren-pos-'+ep.id)||0;
+  au.addEventListener('loadedmetadata',()=>{au.currentTime=at},{once:true});
+  $('seek').max=cue.total; $('seek').value=at; now=-1;
+  const box=$('text'); box.textContent='';
+  let n=0;
+  ep.parts.forEach(([title,body])=>{
+    const h=document.createElement('h2'); h.textContent=title; box.append(h);
+    body.trim().split('\n').forEach(line=>{
+      const [t,ru]=line.split('|||'), i=n++;
+      const p=document.createElement('div'); p.className='p';
+      const b=document.createElement('button'); b.className='tr'; b.textContent='RU';
+      b.onclick=e=>{e.stopPropagation(); p.classList.toggle('open')};
+      const o=document.createElement('div'); o.textContent=t; o.lang=ep.lang;
+      const r=document.createElement('div'); r.className='ru'; r.textContent=ru;
+      p.append(b,o,r); p.onclick=()=>{au.currentTime=cue.starts[i]; au.play()};
+      box.append(p);
+    });
+  });
+  ps=[...box.querySelectorAll('.p')];
+  [...$('eps').children].forEach(b=>b.classList.toggle('on',b.dataset.id===ep.id));
+  tick();
+}
+function tick(){
+  const cue=HOEREN_CUES[ep.id], t=au.currentTime;
+  $('time').textContent=fmt(t)+' / '+fmt(cue.total); $('seek').value=t;
+  let i=cue.starts.findLastIndex(s=>s<=t+0.05);
+  if(i!==now){
+    ps[now]?.classList.remove('now'); ps[i]?.classList.add('now'); now=i;
+    if(!au.paused) ps[i]?.scrollIntoView({block:'center',behavior:'smooth'});
+  }
+}
+HOEREN.forEach(e=>{
+  const b=document.createElement('button'); b.dataset.id=e.id; b.onclick=()=>open(e.id);
+  b.textContent=(e.lang==='de'?'🇩🇪 ':'🇬🇧 ')+e.title;
+  const s=document.createElement('small'); s.textContent=e.sub+' · '+Math.round(HOEREN_CUES[e.id].total/60)+' мин';
+  b.append(s); $('eps').append(b);
+});
+au.ontimeupdate=()=>{if(au.readyState){tick(); store('hoeren-pos-'+ep.id,au.currentTime)}};
+au.onplay=au.onpause=()=>$('play').textContent=au.paused?'▶':'⏸';
+au.onended=()=>store('hoeren-pos-'+ep.id,0);
+$('play').onclick=()=>au.paused?au.play():au.pause();
+$('back').onclick=()=>au.currentTime-=10;
+$('seek').oninput=e=>au.currentTime=+e.target.value;
+$('rate').onclick=()=>{ri=(ri+1)%RATES.length; au.playbackRate=RATES[ri]; $('rate').textContent='Скорость '+RATES[ri]+'×'};
+$('all').onclick=()=>$('all').classList.toggle('on',$('text').classList.toggle('showru'));
+open(store('hoeren-ep'));
+</script>
+</body>
+</html>
