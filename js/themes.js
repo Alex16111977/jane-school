@@ -30,3 +30,16 @@ window.randomByTheme=function(words,groups){
     return '<button type="button" class="more rvb'+(c[0]===name?' on':'')+'" data-r="1" data-th="'+c[0]+'" style="margin:0">'+c[1]+'</button>'}).join('');
   return {pool:pool,name:name,chips:'<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin:.4rem 0">'+chips+'</div>'};
 };
+/* 10 случайных без повторов: показанное запоминается, пока не пройден весь набор */
+window.pickNew=function(pool,n,lang,key){
+  var LS='seen_'+lang,seen={},list=[];
+  try{list=JSON.parse(localStorage.getItem(LS)||'[]')}catch(e){}
+  list.forEach(function(k){seen[k]=1});
+  var free=pool.filter(function(w){return !seen[key(w)]});
+  if(free.length<Math.min(n,pool.length)){ /* набор пройден: начинаем его заново */
+    var mine={};pool.forEach(function(w){mine[key(w)]=1});
+    list=list.filter(function(k){return !mine[k]});free=pool.slice()}
+  var out=[];while(free.length&&out.length<n){var i=Math.random()*free.length|0;out.push(free[i]);list.push(key(free[i]));free[i]=free[free.length-1];free.pop()}
+  try{localStorage.setItem(LS,JSON.stringify(list))}catch(e){}
+  return out;
+};
