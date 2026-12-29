@@ -9,9 +9,10 @@ window.Review=function(o){
   function keys(){return Object.keys(S).filter(word)}
   function due(){var n=Date.now();return keys().filter(function(k){return S[k].d<=n}).sort(function(a,b){return S[a].d-S[b].d})}
   var st=document.createElement('style');
-  st.textContent='.rvb{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);color:inherit;border-radius:999px;padding:.25rem .8rem;font:inherit;font-size:.8rem;cursor:pointer}.rvb.on{background:rgba(94,234,212,.16);border-color:rgba(94,234,212,.6)}.rv{text-align:center;padding:1.6rem 1rem}.rv .big{font-size:1.7rem;font-weight:700;margin:.4rem 0}.rv .em{font-size:2.6rem}.rv .rvb{font-size:.95rem;padding:.6rem 1.2rem;margin:.3rem}.rv .ans{margin-top:1rem;line-height:1.6}';
+  st.textContent='.rvb{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.18);color:inherit;border-radius:999px;padding:.25rem .8rem;font:inherit;font-size:.8rem;cursor:pointer}.rvb.on{background:rgba(94,234,212,.16);border-color:rgba(94,234,212,.6)}.rv{text-align:center;padding:1.6rem 1rem}.rv .big{font-size:1.7rem;font-weight:700;margin:.4rem 0}.rv .em{font-size:2.6rem}.rv .rvb{font-size:.95rem;padding:.6rem 1.2rem;margin:.3rem}.rv .ans{margin-top:1rem;line-height:1.6}.rv .ak{display:grid;grid-template-columns:repeat(4,1fr);gap:.5rem;margin-top:1rem}.rv .ak .rvb{margin:0;border-radius:14px;padding:.7rem .3rem;border-width:1.5px}.rv .ak small{display:block;font-size:.75rem;opacity:.65}.rv .ak0{background:rgba(248,113,113,.16);border-color:rgba(248,113,113,.6)}.rv .ak1{background:rgba(251,191,36,.14);border-color:rgba(251,191,36,.55)}.rv .ak2{background:rgba(74,222,128,.15);border-color:rgba(74,222,128,.6)}.rv .ak3{background:rgba(121,184,255,.17);border-color:rgba(121,184,255,.65)}.rv .ak-k{font-size:.75rem;margin-top:.4rem}@media(max-width:520px){.rv .ak{grid-template-columns:1fr 1fr}.ak-k{display:none}}';
   document.head.appendChild(st);
-  function badge(){var t=document.querySelector('[data-t="p"]');if(t){var n=due().length;t.textContent='🔁 Повторить'+(n?' · '+n:'')}}
+  function badge(){var t=document.querySelector('[data-t="p"]');var n=due().length,a=document.querySelector('[data-anki]');if(t)t.textContent='🔁 Повторить'+(n?' · '+n:'');
+    if(a)a.textContent='🃏 Карточки Anki'+(n?' · '+n:'')}
   /* файл читается глазами: слово — перевод (повторить дата) */
   function day(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
   function toText(){return 'Мои слова ('+(o.lang==='de'?'немецкий':'английский')+')\r\n\r\n'+keys().map(function(k){var v=o.view(word(k));
@@ -21,11 +22,12 @@ window.Review=function(o){
       if(m){words[m[1]]={d:new Date(m[2]+'T00:00:00').getTime(),l:+m[3]};n++}});
     var lang=/^Мои слова \(немецкий\)/.test(t)?'de':/^Мои слова \(английский\)/.test(t)?'en':'';return {lang:lang,words:n?words:null}}
   function btn(k){return '<button type="button" class="rvb'+(S[k]?' on':'')+'" data-rv="'+esc(k)+'">'+(S[k]?'✓ Учу':'➕ Учить')+'</button>'}
+  function step(up){return STEPS[Math.min((S[cur].l||0)+up,STEPS.length-1)]}
   function screen(cnt){
     var q=due(),all=keys().length;
     cnt.textContent='Моих слов: '+all+' · повторить сейчас: '+q.length;
     var dir='<button type="button" class="rvb" data-a="dir">⇄ '+(rev?'Перевод → слово':'Слово → перевод')+'</button>';
-    var file='<div style="margin-top:1.2rem"><button type="button" class="rvb" data-a="save">💾 Сохранить мои слова</button> <button type="button" class="rvb" data-a="load">📂 Загрузить из файла</button></div>';
+    var file='<div style="margin-top:1.2rem"><button type="button" class="rvb" data-a="save">💾 Сохранить мои слова</button></div>';
     if(!all)return '<div class="glass-card rv">Пока пусто. Найдите слово и нажмите «➕ Учить».'+file+'</div>';
     if(!q.length){var next=Math.min.apply(null,keys().map(function(k){return S[k].d}));
       return '<div class="glass-card rv">'+dir+'<div class="big">🎉 На сейчас всё</div><div class="m">Следующее слово: '+new Date(next).toLocaleDateString('ru-RU')+'</div>'+file+'</div>'}
@@ -33,9 +35,10 @@ window.Review=function(o){
     var w=word(cur),v=o.view(w),def=(window.DEFS||{})[cur]||'',emo=(window.EMO||{})[cur]||'';
     var ask=rev?'<div class="big">'+esc(v.tr)+'</div>':'<div class="big">'+esc(v.word)+'</div>';
     var h='<div class="glass-card rv">'+dir+'<div class="em">'+emo+'</div>'+ask+'<div class="m">🗣 Сначала скажите вслух предложение с этим словом</div>';
-    if(!open)return h+'<div class="ans"><button type="button" class="rvb" data-a="show">Показать ответ</button></div>'+file+'</div>';
+    if(!open)return h+'<div class="ans"><button type="button" class="rvb" data-a="show">Показать ответ</button><div class="m ak-k">или пробел</div></div>'+file+'</div>';
     return h+'<div class="ans"><div class="big">'+esc(rev?v.word:v.tr)+'</div>'+(v.more?'<div class="m">'+esc(v.more)+'</div>':'')+(def?'<div style="color:#b8c7ff">📖 '+esc(def)+'</div>':'')+(v.ex?'<div class="m">'+esc(v.ex)+'</div>':'')+
-      '<div><button type="button" class="rvb" data-a="0">😵 Не помню</button><button type="button" class="rvb" data-a="1">🤔 С трудом</button><button type="button" class="rvb" data-a="2">😎 Знаю</button></div>'+
+      '<div class="ak">'+[['Снова','сейчас'],['Трудно','1 дн.'],['Хорошо',step(0)+' дн.'],['Легко',step(1)+' дн.']].map(function(x,i){return '<button type="button" class="rvb ak'+i+'" data-a="'+i+'">'+x[0]+'<small>'+x[1]+'</small></button>'}).join('')+'</div>'+
+      '<div class="m ak-k">Клавиши: 1 · 2 · 3 · 4</div>'+
       '<div><button type="button" class="rvb" data-a="del">Убрать из списка</button></div></div>'+file+'</div>'}
   o.list.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('.rvb');if(!b)return;
@@ -59,8 +62,15 @@ window.Review=function(o){
       if(a==='del')delete S[cur];
       else if(a==='0')S[cur]={l:0,d:now}; /* вернётся в этой же тренировке */
       else if(a==='1')S[cur]={l:0,d:now+DAY};
-      else{var l=S[cur].l||0;S[cur]={l:l+1,d:now+STEPS[Math.min(l,STEPS.length-1)]*DAY}}
+      else{var up=a==='3'?1:0,l=(S[cur].l||0)+up;S[cur]={l:l+1,d:now+STEPS[Math.min(l,STEPS.length-1)]*DAY}} /* «Легко» перескакивает на ступень дальше */
       save();cur=null;open=false;badge()}
     o.redraw()});
-  return {btn:btn,screen:screen,badge:badge}
+  /* пробел — показать ответ, 1–4 — оценка, как в Anki */
+  document.addEventListener('keydown',function(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)||!o.list.querySelector('.rv'))return;
+    var a=e.key===' '?'show':/^[1-4]$/.test(e.key)?String(e.key-1):null,b=a!==null&&o.list.querySelector('[data-a="'+a+'"]');
+    if(b){e.preventDefault();b.click()}});
+  /* добавить сразу много слов (вся папка); уже изучаемые не сбрасываются */
+  function add(list){var n=0;list.forEach(function(k){if(!S[k]&&word(k)){S[k]={l:0,d:Date.now()};n++}});save();badge();return n}
+  return {btn:btn,screen:screen,badge:badge,add:add}
 };

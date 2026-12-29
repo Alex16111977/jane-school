@@ -47,6 +47,7 @@
     }
     out.add(t);return out;
   }
+  window.SF_LEMMAS=function(t,lang){return lemmas(t,lang,index(lang))};
   function variants(t,lang){
     var I=index(lang), set=new Set([t]);
     if(lang==='de'&&!I.fwd.has(t)&&!I.rev.has(t)){
