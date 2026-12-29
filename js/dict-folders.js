@@ -77,15 +77,6 @@
     var x=btn('✕',function(){remove(r)},r,'fl-x');x.title='Убрать из папки';x.setAttribute('aria-label','Убрать из папки');
     if(o.ex&&o.ex!=='—')r.appendChild(el('div','ex',o.ex));
     return r}
-  function backup(){var a=el('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({lang:lang,folders:F,extra:X},null,1)],{type:'application/json'}));
-    a.download='moi-papki-'+lang+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(a.href)},1000)}
-  function restore(){var i=el('input');i.type='file';i.accept='.json';
-    i.onchange=function(){var r=new FileReader();r.onload=function(){var d;try{d=JSON.parse(r.result)}catch(e){}
-        if(!d||!d.folders||d.lang!==lang){alert('Это не файл папок для этого словаря.');return}
-        /* добавляем к тому, что есть, ничего не стирая */
-        Object.keys(d.folders).forEach(function(n){if(!F[n])F[n]=[];d.folders[n].forEach(function(k){if(F[n].indexOf(k)<0)F[n].push(k)})});
-        for(var k in d.extra||{})X[k]=d.extra[k];save();folders()};r.readAsText(i.files[0])};
-    i.click()}
   function folders(open){list.textContent='';cnt.textContent='Мои папки. Чтобы положить слово, нажми 📂 рядом с ним.';
     Object.keys(F).forEach(function(n){var d=el('details','st-c glass-card'),sum=el('summary'),body=el('div'),filled=false;
       function title(){sum.textContent='📂 '+n+' · '+words(n).length}
@@ -102,8 +93,7 @@
         w.forEach(function(o){ul.appendChild(line(o,function(c){F[n]=F[n].filter(function(k){return k!==id(o)});save();c.remove();title();marks()}))})}
       d.addEventListener('toggle',function(){if(d.open)fill()});
       if(n===open){d.open=true;fill()}});
-    btn('+ Новая папка',function(){var n=(prompt('Название папки')||'').trim();if(n&&!F[n]){F[n]=[];save();folders()}},list);
-    btn('💾 Сохранить в файл',backup,list);btn('📂 Загрузить из файла',restore,list)}
+    btn('+ Новая папка',function(){var n=(prompt('Название папки')||'').trim();if(n&&!F[n]){F[n]=[];save();folders()}},list);}
 
   /* ── вставь слово ── */
   function bare(s){return s.toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das|sich) /,'')}

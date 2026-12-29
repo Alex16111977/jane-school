@@ -27,18 +27,17 @@ window.Review=function(o){
     var q=due(),all=keys().length;
     cnt.textContent='Моих слов: '+all+' · повторить сейчас: '+q.length;
     var dir='<button type="button" class="rvb" data-a="dir">⇄ '+(rev?'Перевод → слово':'Слово → перевод')+'</button>';
-    var file='<div style="margin-top:1.2rem"><button type="button" class="rvb" data-a="save">💾 Сохранить мои слова</button></div>';
+    var file='';
     if(!all)return '<div class="glass-card rv">Пока пусто. Найдите слово и нажмите «➕ Учить».'+file+'</div>';
     if(!q.length){var next=Math.min.apply(null,keys().map(function(k){return S[k].d}));
       return '<div class="glass-card rv">'+dir+'<div class="big">🎉 На сейчас всё</div><div class="m">Следующее слово: '+new Date(next).toLocaleDateString('ru-RU')+'</div>'+file+'</div>'}
     if(q.indexOf(cur)<0){cur=q[0];open=false}
     var w=word(cur),v=o.view(w),def=(window.DEFS||{})[cur]||'',emo=(window.EMO||{})[cur]||'';
     var ask=rev?'<div class="big">'+esc(v.tr)+'</div>':'<div class="big">'+esc(v.word)+'</div>';
-    var h='<div class="glass-card rv">'+dir+'<div class="em">'+emo+'</div>'+ask+'<div class="m">🗣 Сначала скажите вслух предложение с этим словом</div>';
-    if(!open)return h+'<div class="ans"><button type="button" class="rvb" data-a="show">Показать ответ</button><div class="m ak-k">или пробел</div></div>'+file+'</div>';
+    var h='<div class="glass-card rv">'+dir+'<div class="em">'+emo+'</div>'+ask+'';
+    if(!open)return h+'<div class="ans"><button type="button" class="rvb" data-a="show">Показать ответ</button></div>'+file+'</div>';
     return h+'<div class="ans"><div class="big">'+esc(rev?v.word:v.tr)+'</div>'+(v.more?'<div class="m">'+esc(v.more)+'</div>':'')+(def?'<div style="color:#b8c7ff">📖 '+esc(def)+'</div>':'')+(v.ex?'<div class="m">'+esc(v.ex)+'</div>':'')+
       '<div class="ak">'+[['Снова','сейчас'],['Трудно','1 дн.'],['Хорошо',step(0)+' дн.'],['Легко',step(1)+' дн.']].map(function(x,i){return '<button type="button" class="rvb ak'+i+'" data-a="'+i+'">'+x[0]+'<small>'+x[1]+'</small></button>'}).join('')+'</div>'+
-      '<div class="m ak-k">Клавиши: 1 · 2 · 3 · 4</div>'+
       '<div><button type="button" class="rvb" data-a="del">Убрать из списка</button></div></div>'+file+'</div>'}
   o.list.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('.rvb');if(!b)return;
