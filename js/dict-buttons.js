@@ -25,10 +25,11 @@
   /* 4. «Моё» сразу показывает папки */
   var folders=find(my,/папки/);
   if(folders){folders.classList.add('bt-off');my.style.margin='0';if(navs[2])navs[2].addEventListener('click',function(){folders.click()})}
-  if(navs[0])navs[0].addEventListener('click',function(){if(/^Мои папки/.test(cnt.textContent))window.draw()});
+  /* при переходе в «Слова» убираем прошлое упражнение */
+  if(navs[0])navs[0].addEventListener('click',function(){if(/^Мои папки/.test(cnt.textContent)||document.querySelector('#list :is(.gp,.hs,.rv)')){var a=tabs.querySelector('button.on');if(a&&a.dataset.t==='p')a=null;(a||tabs.querySelector('[data-t="all"]')).click()}});
 
   /* 6. короткие подписи вкладок */
-  var SHORT=[[/Частые на сайте/,'Частые'],[/Видео и песни/,'Из видео'],[/Все по темам/,'Темы'],[/Живая речь/,'Речь']];
+  var SHORT=[[/Частые на сайте/,'Частые'],[/Видео и песни/,'Из видео'],[/Все по темам/,'Темы'],[/Живая речь/,'Разговорный']];
   [].forEach.call(tabs.querySelectorAll('button'),function(b){if(b.dataset.t==='p')return;var t=b.textContent.replace(/\s*·\s*\d+\s*$/,'');SHORT.forEach(function(s){t=t.replace(s[0],s[1])});b.textContent=t});
 
   /* ── мелкие удобства ── */

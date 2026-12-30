@@ -116,7 +116,8 @@
     return hit===parts.length?s:null}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   /* тип слова: артикль (род) / to / глагол, выражение */
-  function kind(w){var s=id(w),m=s.match(/^(to|der|die|das|sich) /);return (m?m[1]:/^[A-ZÄÖÜ]/.test(s)?'N':'x')+(bare(s).indexOf(' ')>0?'+':'')}
+  function kind(w){var s=id(w),m=s.match(/^(to|der|die|das|sich) /);if(!en){var h=s.split(',')[0];if(/^(sich )?[a-zäöü]+(en|ern|eln|tun)$/.test(h))return 'V'} /* к глаголу — только глаголы */
+    return (m?m[1]:/^[A-ZÄÖÜ]/.test(s)?'N':'x')+(bare(s).indexOf(' ')>0?'+':'')}
   /* похожие варианты: тот же тип и тема, близкие по длине и буквам; синонимы не берём */
   function meanings(w){return tr(w).toLowerCase().split(/\s*[,;\/()]\s*/).filter(Boolean)}
   function bigrams(s){var o={};for(var i=0;i<s.length-1;i++)o[s.slice(i,i+2)]=1;return o}
@@ -147,6 +148,10 @@
     if(gapped&&w.ex){var p=gapped.split('_____'),rest=w.ex,miss=[];
       for(var i=0;i<p.length-1;i++){rest=rest.slice(p[i].length);var end=p[i+1]?rest.indexOf(p[i+1]):rest.length;miss.push(rest.slice(0,end));rest=rest.slice(end)}
       good.push(typed(miss.join(' ')))}
+    /* «gehen, ging, ist gegangen» и «die Hose, -n»: начальной формы достаточно, остальное напоминаем */
+    var c=id(w).indexOf(', ');
+    if(!en&&c>0){var head=typed(id(w).slice(0,c)),bare_=head.replace(/^sich /,'');
+      if(umlaut(mine)===umlaut(head)||umlaut(mine)===umlaut(bare_))return {ok:true,note:'Верно! Ещё запомни: '+id(w)}}
     if(good.indexOf(mine)>=0)return {ok:true};
     if(good.map(umlaut).indexOf(umlaut(mine))>=0)return {ok:true,note:'Верно. С умлаутами пишется так: '+id(w)};
     var art=full.match(/^(der|die|das) (.+)$/);

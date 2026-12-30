@@ -47,7 +47,47 @@
       /* слово без уточнения в скобках важнее, чем «to take (a bus)» */
       if(p.length<2){var o=MAP.one.get(k);if(!o||(/\(/.test(en?o.en:o.de)&&!/\(/.test(en?w.en:w.de)))MAP.one.set(k,w)}
       else{if(!MAP.many.has(p[0]))MAP.many.set(p[0],[]);MAP.many.get(p[0]).push([p,w])}});
+    if(!en)W.forEach(function(w){var k=norm(w.de).replace(/^sich( \([ad]\))? /,'').replace(/ (mit|an|auf|über|von|für|um|zu|bei|nach|vor)$/,'');
+      if(k&&k.indexOf(' ')<0&&!MAP.one.has(k))MAP.one.set(k,w)});
     return MAP}
+  /* немецкая форма → возможные начальные: окончания, степени сравнения, спряжение, причастия, умлаут */
+  var IRR={umgib:'umgeben',vornimmst:'vornehmen',vornimmt:'vornehmen',nimmst:'nehmen',nimmt:'nehmen',denselben:'derselbe',dasselbe:'derselbe',dieselbe:'derselbe',gefolgsleute:'gefolgsmann',gefolgsleuten:'gefolgsmann',shetlands:'shetlandinseln',orkneys:'orkneyinseln'};
+  function guess(t){var out=[],M=map().one;if(IRR[t])out.push(IRR[t]);
+    function plain(x){return x.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u')}
+    function add(x){if(x.length>1){out.push(x);if(/[äöü]/.test(x)){out.push(x.replace(/[äöü](?=[^äöü]*$)/,plain));out.push(plain(x))}}}
+    if(/^eur/.test(t))out.push('euer');
+    ['n','s','e','en','er','es','em','ns','ens'].forEach(function(e){if(t.slice(-e.length)!==e)return;var st=t.slice(0,-e.length);
+      add(st);add(st+'e');add(st+'er');add(st+'en');
+      var c=st.match(/^(.+?)(er|st|est)$/);if(c)add(c[1])});
+    var c=t.match(/^(.+?)(er|st|est)$/);if(c)add(c[1]);
+    ['e','st','t','est','et','te','ten','test','tet'].forEach(function(e){if(t.slice(-e.length)!==e)return;var st=t.slice(0,-e.length);
+      add(st+'en');add(st+'n');add(st.replace(/ie/,'e').replace(/i/,'e')+'en')});
+    var p=t.match(/^(.*?)ge(.+?)(t|en)(e|en|er|es|em)?$/);if(p){add(p[1]+p[2]+'en');add(p[1]+p[2]+'n')}
+    var v=t.match(/^(ver|be|er|ent|zer)(.+?)(t|te|ten|ten)(e|en|er|es|em)?$/);if(v){add(v[1]+v[2]+'en');add(v[1]+v[2]+'n')}
+    if(/zu/.test(t))add(t.replace('zu',''));
+    for(var i=0;i<out.length;i++)if(M.has(out[i]))return M.get(out[i])}
+  /* формы глаголов из словаря: ging, ist gegangen, fängt an → сам глагол. Они важнее похожего существительного */
+  var VF;
+  function verbForms(){if(VF)return VF;VF=new Map();if(en)return VF;var M=map().one,D=window.DF||{};
+    'bin bist seid war warst waren wart gewesen'.split(' ').forEach(function(f){var w=W.filter(function(x){return x.de==='sein, war, ist gewesen'})[0];if(w)VF.set(f,w)});
+    Object.keys(D).forEach(function(k){if(D[k].indexOf('·')<0)return;var w=M.get(norm(k));if(!w||!/^[a-zäöü]/.test(w.de))return;
+      D[k].split('·').forEach(function(x){x=x.trim().toLowerCase().replace(/^(er|sie|es) /,'').replace(/^(ist|hat) /,'');if(x&&x.indexOf(' ')<0&&!VF.has(x))VF.set(x,w)})});
+    return VF}
+  /* отделяемая приставка стоит в конце части предложения: «fängt die Förderung an» → anfangen */
+  var SEP=/^(ab|an|auf|aus|bei|ein|mit|nach|vor|zu|zurück|weg|los|hin|her|fest|teil|statt|weiter|raus|rein|runter|rüber)$/;
+  function separable(text){var res={at:{},skip:{}},i=0;if(en)return res;
+    text.replace(/[’ʼ]/g,"'").split(/[.,;:!?…\n()"„“]|(?=\s(?:und|aber|oder|denn)\s)/).forEach(function(part){
+      var t=part.match(/\p{L}+(?:['-]\p{L}+)*/gu)||[],start=i;i+=t.length;
+      var p=t.length>1&&t[t.length-1].toLowerCase();if(!p||!SEP.test(p))return;
+      for(var j=0;j<t.length-1;j++){
+        if(j&&/^\p{Lu}/u.test(t[j]))continue; /* существительное глаголом не бывает */
+        var f=t[j].toLowerCase(),M=map().one,c=[],v=verbForms().get(f);
+        if(v)c.push(norm(v.de.split(',')[0]));
+        c=c.concat(Array.from(window.SF_LEMMAS(f,lang)),[f]);
+        var st=f.replace(/(test|tet|ten|te|st|t|e)$/,'');[st,st.replace(/ä/,'a').replace(/ö/,'o'),st.replace(/ie/,'e').replace(/i/,'e')].forEach(function(x){c.push(x+'en',x+'n')});
+        var w=null;c.some(function(x){var y=M.get(p+x);if(y&&/^(sich )?[a-zäöü]/.test(y.de))return w=y});
+        if(w){res.at[start+j]=w;res.skip[start+t.length-1]=1;break}}});
+    return res}
   function analyse(text,out){
     var M=map(),tokens=(text.toLowerCase().replace(/[’ʼ]/g,"'").match(/\p{L}+(?:['-]\p{L}+)*/gu)||[]);
     var found=new Set(),miss=[],seen={};
@@ -55,13 +95,15 @@
     var forms=tokens.map(function(t){var f=window.SF_LEMMAS(t,lang);f.add(t);return f}),ph=new Set();
     forms.forEach(function(f,i){f.forEach(function(first){(M.many.get(first)||[]).forEach(function(c){
       if(c[0].every(function(part,j){return forms[i+j]&&forms[i+j].has(part)}))ph.add(c[1])})})});
-    var phrases=Array.from(ph);
-    tokens.forEach(function(tok){if(seen[tok]||STOP[tok]||tok.length<2)return;seen[tok]=1;
-      var w=M.one.get(tok);
+    var phrases=Array.from(ph),sp=separable(text),VFm=verbForms();
+    tokens.forEach(function(tok,ti){if(sp.at[ti]){found.add(sp.at[ti]);return}
+      if(sp.skip[ti]||seen[tok]||(STOP[tok]&&!VFm.has(tok))||tok.length<2)return;seen[tok]=1;
+      var w=M.one.get(tok)||VFm.get(tok)||(!en&&tok.indexOf('ss')>=0&&M.one.get(tok.replace(/ss/g,'ß')));
       if(!w){var base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok;w=M.one.get(base);
         /* из начальных форм берём самую короткую: gingen → gehen, а не ausgehen */
         if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
-        if(!w&&STOP[base])return}
+        if(!w&&STOP[base])return;
+        if(!w&&!en)w=guess(base)}
       if(w)found.add(w);else miss.push(tok)});
     var words=Array.from(found),old=words.filter(function(w){return window.RV&&window.RV.known(en?w.en:w.de)});
     words=words.filter(function(w){return old.indexOf(w)<0});
@@ -80,14 +122,15 @@
 
   /* ── читаю и тыкаю: текст, где любое слово нажимается и сразу показывает перевод ── */
   var card=el('div','rd-card');card.hidden=true;document.body.appendChild(card);
-  function lookup(tok){var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base);
+  function lookup(tok){var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base)||verbForms().get(tok)||(!en&&M.one.get(tok.replace(/ss/g,'ß')));
     if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
+    if(!w&&!en)w=guess(base);
     return w}
   function meaning(w){return (typeof TR==='function'?TR(w):w.ru)||''}
   function close(){card.hidden=true;var c=document.querySelector('.rd-w.cur');if(c)c.classList.remove('cur')}
-  function show(span,tok,phrases){close();span.classList.add('cur');card.textContent='';card.hidden=false;
+  function show(span,tok,phrases,verb){close();span.classList.add('cur');card.textContent='';card.hidden=false;
     var x=el('button','rd-x','✕');x.title='Закрыть';x.setAttribute('aria-label','Закрыть');x.onclick=close;card.appendChild(x);
-    var found=phrases.slice(),w=lookup(tok);if(w&&found.indexOf(w)<0)found.push(w);
+    var found=phrases.slice(),w=verb||lookup(tok);if(w&&found.indexOf(w)<0)found.push(w);
     found.forEach(function(o){var k=en?o.en:o.de,row_=el('div','rd-e'),h=el('div');h.appendChild(el('b','',k));h.appendChild(document.createTextNode(' — '+meaning(o)));row_.appendChild(h);
       if(o.ex&&o.ex!=='—')row_.appendChild(el('div','m',o.ex));
       var put=el('button','dx-b','📂 В папку');put.onclick=function(e){e.stopPropagation();window.FOLDERS.pick(put,[k])};row_.appendChild(put);card.appendChild(row_)});
@@ -102,7 +145,8 @@
       var M=map(),forms=toks.map(function(x){var f=window.SF_LEMMAS(x,lang);f.add(x);return f}),ph=toks.map(function(){return []});
       forms.forEach(function(f,i){f.forEach(function(first){(M.many.get(first)||[]).forEach(function(c){
         if(c[0].every(function(part,j){return forms[i+j]&&forms[i+j].has(part)}))c[0].forEach(function(_,j){if(ph[i+j].indexOf(c[1])<0)ph[i+j].push(c[1])})})})});
-      spans.forEach(function(sp,i){sp.onclick=function(){show(sp,toks[i],ph[i].slice(0,3))}});
+      var cut=separable(text);
+      spans.forEach(function(sp,i){sp.onclick=function(){show(sp,toks[i],ph[i].slice(0,3),cut.at[i])}});
       out.appendChild(el('div','sh','Нажми на любое слово'));out.appendChild(page)}
   new MutationObserver(function(){if(!card.hidden&&!document.querySelector('.rd-w.cur'))card.hidden=true}).observe(list,{childList:true});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
@@ -137,6 +181,8 @@
   /* ── несколько слов сразу ── */
   var bar=el('div','dx-bar'),num=el('span');bar.hidden=true;bar.appendChild(num);document.body.appendChild(bar);
   var cb=btn('Скопировать',function(){if(!CP.size()){cb.textContent='Сначала поставь галочки ☑';setTimeout(function(){cb.textContent='Скопировать'},2000);return}CP.copy(CP.all(),function(){cb.textContent='✓ Скопировано';setTimeout(function(){cb.textContent='Скопировать'},1500)})},bar);
+  var fold=btn('📂 В папку',function(){var k=[].map.call(list.querySelectorAll('.wd'),function(c){var b=c.querySelector('.cp-sel:checked'),f=c.querySelector('.fd');return b&&f?f.dataset.k:null}).filter(Boolean);
+    if(!k.length){fold.textContent='Сначала поставь галочки ☑';setTimeout(function(){fold.textContent='📂 В папку'},2000);return}window.FOLDERS.pick(fold,k)},bar);
   btn('Очистить',function(){CP.clear()},bar);
   var sb=btn('📑 Выбрать несколько',function(){var on=document.body.classList.toggle('selmode');sb.classList.toggle('on',on);bar.hidden=!on;if(!on){CP.clear();return}
     /* на пустой странице выбирать нечего — показываем случайные слова */

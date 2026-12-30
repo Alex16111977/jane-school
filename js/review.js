@@ -51,7 +51,7 @@ window.Review=function(o){
       return h+'<div class="ans rv-o">'+opts.a.map(function(x){return '<button type="button" class="rvb" data-a="pick"'+(x===opts.right?' data-ok="1"':'')+'>'+esc(x)+'</button>'}).join('')+'</div></div>'}
     if(!open)return h+'<div class="ans"><button type="button" class="rvb" data-a="show">Показать ответ</button></div>'+file+'</div>';
     return h+(note?'<div class="rv-note">'+note+'</div>':'')+'<div class="ans"><div class="big">'+esc(type==='write'||rev?v.word:v.tr)+'</div>'+(v.more?'<div class="m">'+esc(v.more)+'</div>':'')+(def?'<div style="color:#b8c7ff">📖 '+esc(def)+'</div>':'')+(v.ex?'<div class="m">'+esc(v.ex)+'</div>':'')+
-      '<div class="ak">'+[['Снова','сейчас'],['Трудно','1 дн.'],['Хорошо',step(0)+' дн.'],['Легко',step(1)+' дн.']].map(function(x,i){return '<button type="button" class="rvb ak'+i+'" data-a="'+i+'">'+x[0]+'<small>'+x[1]+'</small></button>'}).join('')+'</div>'+
+      '<div class="ak">'+[['Снова','сейчас'],['Трудно','1 дн.'],['Хорошо',step(0)+' дн.'],['Легко',step(1)+' дн.']].slice(0,/^(❌|🤷)/.test(note)?2:4).map(function(x,i){return '<button type="button" class="rvb ak'+i+'" data-a="'+i+'">'+x[0]+'<small>'+x[1]+'</small></button>'}).join('')+'</div>'+
       '<div><button type="button" class="rvb" data-a="del">Убрать из списка</button></div></div>'+file+'</div>'}
   o.list.addEventListener('click',function(e){
     var b=e.target.closest&&e.target.closest('.rvb');if(!b)return;
@@ -70,7 +70,7 @@ window.Review=function(o){
         r.readAsText(inp.files[0])};
       inp.click();return}
     if(a==='dir'){rev=!rev;open=false;try{localStorage.setItem(LS+'_dir',rev?'1':'0')}catch(x){}}
-    else if(a==='show')open=true;
+    else if(a==='show'){open=true;if(b.textContent==='Не помню')note='🤷 Ничего, повторим ещё'}
     else if(a==='mix'){mix=!mix;open=false;note='';try{localStorage.setItem(LS+'_mix',mix?'1':'0')}catch(x){}}
     else if(a==='pick'){open=true;note=b.getAttribute('data-ok')?'✅ Верно':'❌ Неверно. Ты выбрала: '+esc(b.textContent)}
     else if(a==='check'){var i_=o.list.querySelector('.rv-in'),mine=clean(i_.value);if(!mine)return;open=true;note=mine===clean(o.view(word(cur)).word)?'✅ Верно':'❌ Неверно. Ты написала: '+esc(i_.value)}

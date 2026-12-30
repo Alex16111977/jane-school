@@ -50,3 +50,6 @@
     else{var l=c.querySelector('[data-rv]');if(l){l.click();say(l.classList.contains('on')?'✓ Добавлено в «Учить»':'Убрано из «Учить»')}}});
   list.addEventListener('touchcancel',reset);
 })();
+
+/* телефон: фильтры в несколько строк, длинные слова не вылезают из кнопок, стрелка не закрывает список */
+(function(){var st=document.createElement('style');st.textContent='@media(max-width:700px){.ui-pane #tabs,.ui-pane{flex-wrap:wrap!important;overflow:visible!important}.gp-pairs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.gp-p,.gp-o button{height:auto!important;overflow-wrap:anywhere;hyphens:auto}.dx-up{width:2.4rem!important;height:2.4rem!important;opacity:.75;right:.3rem!important}}';document.head.appendChild(st)})();

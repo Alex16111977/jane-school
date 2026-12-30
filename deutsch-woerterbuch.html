@@ -54,13 +54,13 @@
             <span class="current">Немецкий словарь</span>
         </nav>
         <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Немецкий словарь</h1><p id="cnt"></p></div>
-        <div class="st-bar"><input id="q" type="search" placeholder="Слово в любой форме: hängend, ging, Häuser …"></div>
+        <div class="st-bar"><input id="q" type="search" placeholder="Найти слово"></div>
         <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="f">🔥 Частые</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="v">🎬 Видео и песни</button><button data-t="w">📚 По темам</button><button data-t="s">Фразы</button><button data-t="l">Живая речь</button></div>
         <div id="list"></div>
     </div>
-    <script src="js/de-emoji.js?v=131"></script>
-    <script src="js/de-def.js?v=133"></script>
-    <script src="js/de-words-all.js?v=148"></script>
+    <script src="js/de-emoji.js?v=137"></script>
+    <script src="js/de-def.js?v=139"></script>
+    <script src="js/de-words-all.js?v=154"></script>
     <script src="js/de-forms.js?v=110"></script>
     <script src="js/de-saetze.js?v=2"></script>
     <script src="js/de-lebendig.js?v=1"></script>
@@ -68,12 +68,12 @@
     <script src="js/search-forms.js?v=5"></script>
     <script src="js/de-verbs.js?v=3"></script>
     <script src="js/de-notes.js?v=6"></script>
-    <script src="js/de-levels.js?v=107"></script>
-    <script src="js/de-media.js?v=28"></script>
+    <script src="js/de-levels.js?v=113"></script>
+    <script src="js/de-media.js?v=34"></script>
     <script src="js/de-freq.js?v=1"></script>
-    <script src="js/level.js?v=3"></script>
+    <script src="js/level.js?v=4"></script>
     <script src="js/themes.js?v=3"></script>
-    <script src="js/review.js?v=11"></script>
+    <script src="js/review.js?v=12"></script>
     <script src="js/de-sinn.js?v=2"></script>
     <script>
 var $=function(i){return document.getElementById(i)},list=$('list'),q=$('q'),cnt=$('cnt'),B=[],T,tab='all';
@@ -116,11 +116,19 @@ function groupList(list_,open){return list_.map(function(g){return det('🧩 '+e
 /* набрали «висеть», «вішати» или hängen → показать подходящие группы */
 function groupsFor(v){var low=v.toLowerCase(),st=low.length>4?low.slice(0,-2):low;
 return window.SINN.filter(function(g){return (' '+g[1].toLowerCase().replace(/·/g,' ')).indexOf(' '+st)>=0||g[3].toLowerCase().split(' ').indexOf(low)>=0||new RegExp('^(?:'+g[2]+')','iu').test(low)})}
+var FM;
+function baseForms(v){if(!FM){FM={};var add=function(f,h){(FM[f]=FM[f]||{})[h]=1},D=window.DF||{};
+Object.keys(D).forEach(function(k){var h=head({de:k}).split(',')[0];D[k].split('·').forEach(function(x){x=x.trim().toLowerCase().replace(/^(er|sie|es) /,'').replace(/^(ist|hat) /,'').replace(/^die /,'');if(x.indexOf(' ')<0)add(x,h)})});
+'bin bist ist sind seid war waren gewesen'.split(' ').forEach(function(f){add(f,'sein')})}
+return FM[v]||{}}
 function found(v){var t=SF(v),low=v.toLowerCase(),res={w:[],s:[],l:[],k:[]};
 var rank=[[],[],[],[],[],[],[],[]];
+/* набрали форму (ging, bin, Häuser) → сначала само слово */
+var base=baseForms(low);
 LV.words().forEach(function(w){if(!t(w.de+' '+(w.ru||'')+' '+(w.en||''))&&!(low.indexOf(" ")>0&&(w.ex||"").toLowerCase().indexOf(low.replace(/[.!?]+$/,""))>=0))return;var k=head(w),one=k.indexOf(' ')<0;
 var tr=[w.ru,w.en].join(';').toLowerCase().split(/\s*[,;\/]\s*/);
-rank[k===low?0:k.indexOf(low)===0?1:tr.indexOf(low)>=0?2:(' '+k).indexOf(' '+low)>=0?3:tr.some(function(x){return x.indexOf(low)===0})?4:one&&t(k)?5:t(w.de)?6:7].push(w)});
+var h1=k.split(',')[0];rank[h1===low||base[h1]?0:k.indexOf(low)===0?1:tr.indexOf(low)>=0?2:(' '+k).indexOf(' '+low)>=0?3:tr.some(function(x){return x.indexOf(low)===0})?4:one&&t(k)?5:t(w.de)?6:7].push(w)});
+rank[0].sort(function(a,b){return /^(der|die|das) /.test(a.de)-/^(der|die|das) /.test(b.de)});
 [1,3,4,5].forEach(function(n){rank[n].sort(function(a,b){return head(a).length-head(b).length})});
 res.w=[].concat.apply([],rank);
 window.SATZ.forEach(function(c){c.s.forEach(function(x){if(t(x[0]+' '+x[1]))res.s.push(x)})});
@@ -172,16 +180,16 @@ draw();RV.badge();
     </script>
     <script src="js/dict-counts.js?v=3"></script>
     <script src="js/copy.js?v=4"></script>
-    <script src="js/search-box.js?v=3"></script>
-    <script src="js/dict-extras.js?v=12"></script>
-    <script src="js/dict-folders.js?v=17"></script>
+    <script src="js/search-box.js?v=6"></script>
+    <script src="js/dict-extras.js?v=16"></script>
+    <script src="js/dict-folders.js?v=18"></script>
     <script src="js/de-colloc.js?v=1"></script>
     <script src="js/colloc-quiz.js?v=2"></script>
     <script src="js/nav-dropdown.js" defer></script>
 <script src="js/dict-ui.js?v=6"></script>
 <script src="js/dict-story.js?v=1"></script>
 <script src="js/dict-assoc.js?v=1"></script>
-<script src="js/dict-buttons.js?v=4"></script>
-<script src="js/dict-mobile.js?v=2"></script>
+<script src="js/dict-buttons.js?v=5"></script>
+<script src="js/dict-mobile.js?v=3"></script>
 </body>
 </html>
