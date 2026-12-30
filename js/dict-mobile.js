@@ -53,3 +53,5 @@
 
 /* телефон: фильтры в несколько строк, длинные слова не вылезают из кнопок, стрелка не закрывает список */
 (function(){var st=document.createElement('style');st.textContent='@media(max-width:700px){.ui-pane #tabs,.ui-pane{flex-wrap:wrap!important;overflow:visible!important}.gp-pairs{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}.gp-p,.gp-o button{height:auto!important;overflow-wrap:anywhere;hyphens:auto}.dx-up{width:2.4rem!important;height:2.4rem!important;opacity:.75;right:.3rem!important}}';document.head.appendChild(st)})();
+/* телефон: панель выбранных слов переносится на две строки, а не уезжает за края */
+(function(){var st=document.createElement('style');st.textContent='@media(max-width:700px){.dx-bar{left:.5rem!important;right:.5rem!important;transform:none!important;width:auto!important;box-sizing:border-box;flex-wrap:wrap;justify-content:center;gap:.4rem}.dx-bar[hidden]{display:none!important}.dx-bar>span{width:100%;text-align:center}}';document.head.appendChild(st)})();

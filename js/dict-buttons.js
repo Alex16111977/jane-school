@@ -29,7 +29,7 @@
   if(navs[0])navs[0].addEventListener('click',function(){if(/^Мои папки/.test(cnt.textContent)||document.querySelector('#list :is(.gp,.hs,.rv)')){var a=tabs.querySelector('button.on');if(a&&a.dataset.t==='p')a=null;(a||tabs.querySelector('[data-t="all"]')).click()}});
 
   /* 6. короткие подписи вкладок */
-  var SHORT=[[/Частые на сайте/,'Частые'],[/Видео и песни/,'Из видео'],[/Все по темам/,'Темы'],[/Живая речь/,'Разговорный']];
+  var SHORT=[[/Частые на сайте/,'Частые'],[/Видео и песни/,'Из видео'],[/Все по темам/,'Темы'],[/Живая речь/,'Разговорный'],[/^Всё/,'🏠 Начало']];
   [].forEach.call(tabs.querySelectorAll('button'),function(b){if(b.dataset.t==='p')return;var t=b.textContent.replace(/\s*·\s*\d+\s*$/,'');SHORT.forEach(function(s){t=t.replace(s[0],s[1])});b.textContent=t});
 
   /* ── мелкие удобства ── */
@@ -38,7 +38,7 @@
   st2.textContent='.ui-f{width:auto!important;min-width:3.1rem;padding:0 .7rem}.ui-f.lv{border-color:#fcd34d!important;color:#fde68a!important;font-size:1rem!important;font-weight:700}'
    +'.bt-bar{display:flex;gap:.4rem;justify-content:flex-end;align-items:center;margin:0 0 .4rem}.bt-bar .bt-back{margin-right:auto;display:none}.bt-bar:has(+#list :is(.gp,.hs,.rv)) .bt-back{display:inline-block}'
    +'.bt-bar>.bt-ic{display:none;width:2.4rem;height:2.4rem;padding:0;margin:0;font-size:0}.bt-bar:has(+#list :is(.wd,.lr,.sr))>.bt-ic,.bt-bar>.bt-ic.on{display:inline-block}.bt-ic::before{font-size:1.05rem}.bt-hide::before{content:"🙈"}.bt-hide.on::before{content:"👀"}.bt-sel::before{content:"📑"}.bt-bar>.bt-hide.on{width:auto;padding:0 .8rem;font-size:.82rem}.bt-bar>.bt-hide.on::before{content:none}'
-   +'.bt-main{background:linear-gradient(90deg,rgba(94,234,212,.3),rgba(121,184,255,.35))!important;border-color:rgba(121,184,255,.8)!important;font-weight:700}.bt-dim{opacity:.45}';
+   +'.bt-main{background:linear-gradient(90deg,rgba(94,234,212,.3),rgba(121,184,255,.35))!important;border-color:rgba(121,184,255,.8)!important;font-weight:700}.ui-pane #tabs~.bt-main{background:none!important;border-style:dashed!important}.wd [data-k].fd,.wd button{font-size:1.05rem}.bt-dim{opacity:.45}';
   document.head.appendChild(st2);
 
   /* 1. выбранный уровень виден на кнопке фильтра */
@@ -70,6 +70,9 @@
     else if(!q&&t==='v')set=LV.words().filter(function(w){return (window.MEDIA||{})[id(w)]}).map(id);
     else set=[].map.call(document.querySelectorAll('#list .wd .fd'),function(x){return x.dataset.k});
     if(navs[1])navs[1].click();window.FOLDERS.train(set);window.scrollTo(0,0)};
+  function count(){var n=document.querySelectorAll('#list .wd .fd').length,t=(tabs.querySelector('button.on')||{}).dataset;t=t&&t.t;
+    var label='🧩 Тренировать эти слова'+(n&&t!=='f'&&t!=='v'?' · '+n:'');if(tr.textContent!==label)tr.textContent=label}
+  new MutationObserver(count).observe(list,{childList:true,subtree:true});count();
   /* 3. в «Случайных» до трёх слов из десяти — те, что учатся или были с ошибкой */
   var pickNew=window.pickNew,L=window.EW?'en':'de';
   window.pickNew=function(pool,n,lang,key){var r={},f={};try{r=JSON.parse(localStorage.getItem('review_'+L))||{};f=JSON.parse(localStorage.getItem(L+'_folders'))||{}}catch(e){}

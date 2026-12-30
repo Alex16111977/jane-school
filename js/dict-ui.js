@@ -27,7 +27,7 @@
   document.head.appendChild(st);
 
   /* ── фильтр: уровень, язык перевода, шрифт, примеры ── */
-  var pop=el('div','ui-pop'),fb=el('button','ui-f','⚙');pop.hidden=true;fb.title='Уровень, перевод, шрифт';fb.setAttribute('aria-label',fb.title);
+  var pop=el('div','ui-pop'),fb=el('button','ui-f','⚙');pop.hidden=true;fb.title=K==='en'?'Уровень, перевод, шрифт':'Уровень, шрифт, примеры';fb.setAttribute('aria-label',fb.title);
   bar.appendChild(fb);bar.appendChild(pop);
   function group(title,node){if(!node)return;pop.appendChild(el('div','ui-h',title));node.classList.add('ui-row');node.style.margin='0';pop.appendChild(node)}
   var lv=document.querySelector('[data-l]'),lang=document.querySelector('[data-g]');

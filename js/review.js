@@ -5,6 +5,16 @@ window.Review=function(o){
   try{rev=localStorage.getItem(LS+'_dir')==='1'}catch(e){}
   try{mix=localStorage.getItem(LS+'_mix')!=='0'}catch(e){}
   function clean(s){return String(s).toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[.!?,]/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das|sich) /,'')}
+  function judge(value,word_){
+    if(o.lang!=='de')return {ok:clean(value)===clean(word_)};
+    var norm=function(s){return String(s).toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[.!?]/g,' ').replace(/\s+/g,' ').trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/^sich /,'')};
+    var art=/^(der\/die|der|die|das) /,full=norm(word_),head=norm(String(word_).split(', ')[0]),mine=norm(value);
+    if(mine===full||mine===head)return {ok:true};
+    var m=head.match(art);if(!m)return {ok:false};
+    var bare=head.replace(art,''),got=(mine.match(art)||[])[1];
+    if(mine.replace(art,'').split(', ')[0]!==bare)return {ok:false};
+    if(got&&m[1].split('/').indexOf(got)>=0)return {ok:true};
+    return {ok:false,why:'Слово верное, но нужен артикль '+m[1]+'.'}}
   function save(){try{localStorage.setItem(LS,JSON.stringify(S))}catch(e){}}
   function esc(s){return String(s==null?'':s).replace(/&(?!#?\w+;)/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
   function word(k){if(!IDX){IDX={};o.words().forEach(function(w){var x=o.key(w);if(!(x in IDX))IDX[x]=w})}return IDX[k]}
@@ -28,15 +38,15 @@ window.Review=function(o){
   function screen(cnt){
     var q=due(),all=keys().length;
     cnt.textContent='Моих слов: '+all+' · повторить сейчас: '+q.length;
-    var dir='<button type="button" class="rvb" data-a="dir">⇄ '+(rev?'Перевод → слово':'Слово → перевод')+'</button>';
+    var dir='<button type="button" class="rvb" data-a="dir">⇄ Сейчас: '+(rev?'перевод → слово':'слово → перевод')+' · поменять</button>';
     var file='';
-    if(!all)return '<div class="glass-card rv">Пока пусто. Найдите слово и нажмите «➕ Учить».'+file+'</div>';
+    if(!all)return '<div class="glass-card rv">Пока пусто. Положи слово в папку 📂 и нажми там «🃏 Учить по расписанию».'+file+'</div>';
     if(!q.length){var next=Math.min.apply(null,keys().map(function(k){return S[k].d}));
       return '<div class="glass-card rv">'+dir+'<div class="big">🎉 На сейчас всё</div><div class="m">Следующее слово: '+new Date(next).toLocaleDateString('ru-RU')+'</div>'+file+'</div>'}
     if(q.indexOf(cur)<0){cur=q[0];open=false;note=''}
     var w=word(cur),v=o.view(w),def=(window.DEFS||{})[cur]||'',emo=(window.EMO||{})[cur]||'';
     var ask=rev?'<div class="big">'+esc(v.tr)+'</div>':'<div class="big">'+esc(v.word)+'</div>';
-    var kinds='<button type="button" class="rvb" data-a="mix">'+(mix?'🎲 Вопросы: разные':'👁 Вопросы: показать ответ')+'</button>';
+    var kinds='<button type="button" class="rvb" data-a="mix">'+(mix?'🎲 Сейчас: разные вопросы · поменять':'👁 Сейчас: показать ответ · поменять')+'</button>';
     /* новое слово — выбрать из 4, знакомое — написать, выученное — просто вспомнить */
     var type=!mix?'show':(S[cur].l||0)===0?'choose':(S[cur].l||0)<3?'write':'show';
     if(type==='write')ask='<div class="big">'+esc(v.tr)+'</div>';
@@ -73,11 +83,11 @@ window.Review=function(o){
     else if(a==='show'){open=true;if(b.textContent==='Не помню')note='🤷 Ничего, повторим ещё'}
     else if(a==='mix'){mix=!mix;open=false;note='';try{localStorage.setItem(LS+'_mix',mix?'1':'0')}catch(x){}}
     else if(a==='pick'){open=true;note=b.getAttribute('data-ok')?'✅ Верно':'❌ Неверно. Ты выбрала: '+esc(b.textContent)}
-    else if(a==='check'){var i_=o.list.querySelector('.rv-in'),mine=clean(i_.value);if(!mine)return;open=true;note=mine===clean(o.view(word(cur)).word)?'✅ Верно':'❌ Неверно. Ты написала: '+esc(i_.value)}
+    else if(a==='check'){var i_=o.list.querySelector('.rv-in'),mine=i_.value.trim();if(!mine)return;open=true;var r=judge(mine,o.view(word(cur)).word);note=r.ok?'✅ Верно':'❌ '+(r.why||'Неверно.')+' Ты написала: '+esc(mine)}
     else if(S[cur]){
-      if(a==='del')delete S[cur];
+      if(a==='del'){var was=cur,old_=S[cur];delete S[cur];if(window.toast)window.toast('Убрала из списка: '+was,function(){S[was]=old_;save();badge();o.redraw()})}
       else if(a==='0')S[cur]={l:0,d:now}; /* вернётся в этой же тренировке */
-      else if(a==='1')S[cur]={l:0,d:now+DAY};
+      else if(a==='1')S[cur]={l:Math.max(0,(S[cur].l||0)-(/^(❌|🤷)/.test(note)?1:0)),d:now+DAY}; /* вспомнила с трудом: ступень остаётся; после ошибки — на одну ниже */
       else{var up=a==='3'?1:0,l=(S[cur].l||0)+up;S[cur]={l:l+1,d:now+STEPS[Math.min(l,STEPS.length-1)]*DAY}} /* «Легко» перескакивает на ступень дальше */
       if(a==='2'||a==='3')document.dispatchEvent(new CustomEvent('rv-good',{detail:cur}));
       save();cur=null;open=false;note='';badge()}

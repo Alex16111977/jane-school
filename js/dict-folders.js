@@ -89,11 +89,12 @@
       title();d.style.padding='.3rem 1.1rem';body.appendChild(document.createComment(''));d.appendChild(sum);d.appendChild(body);list.appendChild(d);
       function fill(){if(filled)return;filled=true;var w=words(n);
         if(w.length)btn('🧩 Тренировать',function(){quiz('f:'+n)},body);
-        btn('🃏 Карточки Anki',function(){RV.add(F[n]);anki()},body);
+        btn('🃏 Учить по расписанию',function(){RV.add(F[n]);anki()},body);
         btn('✏️ Переименовать',function(){var m=(prompt('Новое название',n)||'').trim();if(!m||m===n)return;
           if(F[m]){alert('Такая папка уже есть.');return}
           var G={};Object.keys(F).forEach(function(k){G[k===n?m:k]=F[k]});F=G;save();folders(m)},body);
-        btn('🗑 Удалить папку',function(){if(confirm('Удалить папку «'+n+'»? Сами слова в словаре останутся.')){delete F[n];save();folders()}},body);
+        btn('🗑 Удалить папку',function(){if(confirm('Удалить папку «'+n+'»? Сами слова в словаре останутся.')){var old_=F[n];delete F[n];save();folders();if(window.toast)window.toast('Папка «'+n+'» удалена',function(){F[n]=old_;save();folders(n)})}},body);
+        body.lastChild.style.marginLeft='2.5rem'; /* удаление отодвинуто от остальных */
         if(!w.length){body.appendChild(el('p','m','Пока пусто.'));return}
         var ul=el('div','fl');body.appendChild(ul);
         w.forEach(function(o){ul.appendChild(line(o,function(c){F[n]=F[n].filter(function(k){return k!==id(o)});save();c.remove();title();marks()}))})}
@@ -218,7 +219,7 @@
     var pool=shuffle(source().slice()),i=0,ok=0,all=0,failed={};
     var bar;function score(){cnt.textContent=(MODE==='match'?'Найди пары':MODE==='build'?'Собери предложение':'Вставь слово')+' · верно '+ok+' из '+all;if(bar)bar.style.width=(all?ok/all*100:0)+'%'}
     function record(w,right){all++;var k=id(w),E='❗ Мои ошибки';if(right)ok++;score();
-      if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks();RV.miss(k)}
+      if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
       /* из ошибок слово уходит, когда в новой тренировке отвечено верно с первого раза */
       else if(!failed[k]&&F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}}
     function finished(){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
@@ -265,6 +266,11 @@
         q.textContent='Расставь слова по порядку';q.className='gp-t';
         var line_=el('div','gp-line'),bank=el('div','gp-bank'),placed=[];
         hint=btn('💡 Подсказка',function(){hint.textContent=id(w)+' — '+tr(w)+' · начинается с «'+s.words[0]+'»'},box,'gp-h');
+        var tb=btn('🌐 Перевод фразы',function(){var to=en?'ru':'ru';
+          function google(){tb.textContent='Открыть перевод в Google';tb.onclick=function(){window.open('https://translate.google.com/?sl='+lang+'&tl='+to+'&op=translate&text='+encodeURIComponent(w.ex),'_blank','noopener')}}
+          if(!('Translator' in window))return google();tb.textContent='Перевожу…';
+          setTimeout(function(){if(tb.textContent==='Перевожу…')google()},6000); /* переводчик ещё скачивается или не отвечает */
+          window.Translator.create({sourceLanguage:lang,targetLanguage:to}).then(function(t){return t.translate(w.ex)}).then(function(x){tb.textContent=x}).catch(google)},box,'gp-h');
         box.appendChild(line_);box.appendChild(bank);
         var mix=shuffle(s.words.slice());if(mix.join(' ')===s.words.join(' '))mix.reverse();
         function finish(right){[].forEach.call(box.querySelectorAll('.gp-w'),function(x){x.disabled=true});acts.textContent='';
@@ -277,7 +283,9 @@
         box.appendChild(acts);btn('Не знаю',function(){if(!done)finish(false)},acts)
       }else if(MODE==='write'){
         if(g)box.appendChild(el('div','m gp-m',tr(w)));
-        hint=btn('💡 Подсказка',function(){var a=id(w).replace(/^(to|der|die|das) /,'');hint.textContent='Начинается на «'+a[0]+'», букв: '+a.length},box,'gp-h');
+        hint=btn('💡 Подсказка',function(){var a=id(w).split(', ')[0].replace(/^(to|der|die|das) /,'');
+          if(g&&w.ex){var p=g.split('_____'),rest=w.ex,m=[];for(var j=0;j<p.length-1;j++){rest=rest.slice(p[j].length);var end=p[j+1]?rest.indexOf(p[j+1]):rest.length;m.push(rest.slice(0,end));rest=rest.slice(end)}if(m.join(' '))a=m.join(' ')}
+          hint.textContent='Начинается на «'+a[0]+'», букв: '+a.length},box,'gp-h');
         var inp=el('input','gp-i');inp.lang=lang;inp.autocomplete='off';inp.spellcheck=false;inp.autocapitalize='off';
         inp.placeholder=en?'Напиши по-английски':'Напиши по-немецки (существительные с артиклем)';box.appendChild(inp);
         box.appendChild(acts);
@@ -288,18 +296,22 @@
         inp.onkeydown=function(e){if(e.key==='Enter'){e.preventDefault();submit()}};
         inp.focus({preventScroll:true})
       }else{
-        hint=btn('💡 Подсказка',function(){hint.textContent=tr(w)},box,'gp-h');
+        if(g)box.appendChild(el('div','m gp-m',tr(w)));
+        hint=btn('💡 Подсказка',function(){hint.textContent=id(w).split(', ')[0]+' — начинается на «'+id(w).replace(/^(to|der|die|das|sich) /,'')[0]+'»'},box,'gp-h');
         var o=el('div','gp-o');box.appendChild(o);
         shuffle([w].concat(others(w))).forEach(function(c){var b=btn(id(c),function(){if(done)return;var right=c===w;
             b.classList.add(right?'ok':'no');[].forEach.call(o.children,function(x){if(x.dataset.r)x.classList.add('ok')});answered(right)},o);
           if(c===w)b.dataset.r=1})}}
     score();next()}
 
+  try{if(!localStorage.getItem('err_out_'+lang)){var R_=JSON.parse(localStorage.getItem('review_'+lang)||'{}');
+    (F['❗ Мои ошибки']||[]).forEach(function(k){if(R_[k]&&!(R_[k].l>0))delete R_[k]});
+    localStorage.setItem('review_'+lang,JSON.stringify(R_));localStorage.setItem('err_out_'+lang,'1');if((F['❗ Мои ошибки']||[]).length)location.reload()}}catch(e){}
   function anki(){var t=tabs.querySelector('[data-t="p"]');if(t){t.click();list.scrollIntoView()}}
   btn('🔁 Повторить сегодня',anki,row,'rvb').setAttribute('data-anki','');
   /* отдельная вкладка «Повторить» не нужна: это те же карточки, что и Anki */
   var old=tabs.querySelector('[data-t="p"]');if(old)old.style.display='none';
-  if(F['❗ Мои ошибки'])RV.add(F['❗ Мои ошибки']);
+  /* ошибки живут только в своей папке и в повторение сами не подмешиваются */
   RV.badge();
   btn('📂 Мои папки',function(){folders()},row,'rvb');
   btn('🧱 Собери предложение',function(){MODE='build';quiz('')},row,'rvb');

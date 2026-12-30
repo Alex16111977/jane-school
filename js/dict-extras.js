@@ -107,7 +107,8 @@
       if(w)found.add(w);else miss.push(tok)});
     var words=Array.from(found),old=words.filter(function(w){return window.RV&&window.RV.known(en?w.en:w.de)});
     words=words.filter(function(w){return old.indexOf(w)<0});
-    cnt.textContent='Нашла в словаре: '+words.length+' слов, '+phrases.length+' выражений · не нашла: '+miss.length;
+    function pl(n,a,b,c){var m=n%100,d=n%10;return n+' '+(m>10&&m<15?c:d===1?a:d>1&&d<5?b:c)}
+    cnt.textContent='Нашла в словаре: '+pl(words.length,'слово','слова','слов')+', '+pl(phrases.length,'выражение','выражения','выражений')+' · не нашла: '+miss.length;
     var h='';
     if(phrases.length)h+='<div class="sh">Выражения · '+phrases.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+phrases.map(word).join('')+'</div>';
     if(words.length)h+='<div class="sh">Слова из текста · '+words.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+words.map(word).join('')+'</div>';
@@ -183,6 +184,7 @@
   var cb=btn('Скопировать',function(){if(!CP.size()){cb.textContent='Сначала поставь галочки ☑';setTimeout(function(){cb.textContent='Скопировать'},2000);return}CP.copy(CP.all(),function(){cb.textContent='✓ Скопировано';setTimeout(function(){cb.textContent='Скопировать'},1500)})},bar);
   var fold=btn('📂 В папку',function(){var k=[].map.call(list.querySelectorAll('.wd'),function(c){var b=c.querySelector('.cp-sel:checked'),f=c.querySelector('.fd');return b&&f?f.dataset.k:null}).filter(Boolean);
     if(!k.length){fold.textContent='Сначала поставь галочки ☑';setTimeout(function(){fold.textContent='📂 В папку'},2000);return}window.FOLDERS.pick(fold,k)},bar);
+  btn('🧩 Тренировать',function(){var k=[].map.call(list.querySelectorAll('.wd'),function(c){var b=c.querySelector('.cp-sel:checked'),f=c.querySelector('.fd');return b&&f?f.dataset.k:null}).filter(Boolean);if(k.length)window.FOLDERS.train(k)},bar);
   btn('Очистить',function(){CP.clear()},bar);
   var sb=btn('📑 Выбрать несколько',function(){var on=document.body.classList.toggle('selmode');sb.classList.toggle('on',on);bar.hidden=!on;if(!on){CP.clear();return}
     /* на пустой странице выбирать нечего — показываем случайные слова */

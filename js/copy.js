@@ -46,11 +46,19 @@
   new MutationObserver(function(list){list.forEach(function(m){[].forEach.call(m.addedNodes,scan)})}).observe(document.body,{childList:true,subtree:true});
   scan(document.body);
 
+  /* короткое сообщение внизу; с кнопкой «Вернуть», если действие можно отменить */
+  var note,noteT;
+  window.toast=function(text_,undo){if(note)note.remove();clearTimeout(noteT);
+    note=document.createElement('div');note.setAttribute('role','status');
+    note.style.cssText='position:fixed;left:50%;transform:translateX(-50%);bottom:5.5rem;z-index:70;display:flex;gap:.8rem;align-items:center;max-width:92vw;padding:.7rem 1.1rem;border-radius:14px;background:#1d1d33;border:1px solid rgba(121,184,255,.5);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.5)';
+    note.appendChild(document.createTextNode(text_));
+    if(undo){var u=document.createElement('button');u.type='button';u.textContent='↩ Вернуть';u.style.cssText='border:0;background:none;color:#7dd3fc;font:inherit;font-weight:700;cursor:pointer';u.onclick=function(){note.remove();undo()};note.appendChild(u)}
+    document.body.appendChild(note);var n=note;noteT=setTimeout(function(){n.remove()},undo?7000:1600)};
   function fallback(t){var a=document.createElement('textarea');a.value=t;a.style.cssText='position:fixed;opacity:0';document.body.appendChild(a);a.select();
     var ok=document.execCommand('copy');a.remove();return ok}
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.cp');if(!b)return;
     e.preventDefault();e.stopPropagation();
-    copy(text(b.closest(ROWS)),function(){b.innerHTML=OK;setTimeout(function(){b.innerHTML=ICON},1200)})},true);
+    copy(text(b.closest(ROWS)),function(){window.toast('✓ Скопировано');b.innerHTML=OK;setTimeout(function(){b.innerHTML=ICON},1200)})},true);
   function copy(t,done){
     if(navigator.clipboard)navigator.clipboard.writeText(t).then(done,function(){if(fallback(t))done()});
     else if(fallback(t))done()}
