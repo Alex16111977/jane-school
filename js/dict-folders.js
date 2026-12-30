@@ -44,7 +44,7 @@
     X[k]={tr:tr_,ex:x?x.textContent:'',other:o?o.textContent.replace('🇩🇪','').trim():''}}
   function marks(){[].forEach.call(document.querySelectorAll('.fd'),function(x){x.classList.toggle('in',inAny(x.dataset.k))})}
 
-  var pop;
+  var pop,keep=false;
   function closePop(){if(pop){pop.remove();pop=null}}
   /* anchor — кнопка, у которой открыть окошко; keys — одно слово или целый список */
   function openPop(anchor,keys){closePop();pop=el('div','fd-pop');
@@ -52,16 +52,22 @@
     function put(n){keys.forEach(function(k){if(F[n].indexOf(k)<0)F[n].push(k)})}
     function draw_(){pop.textContent='';
       if(keys.length>1)pop.appendChild(el('div','m','Слов: '+keys.length));
+      var card=anchor.closest&&anchor.closest('.wd'),learn=keys.length===1&&card&&card.querySelector('[data-rv]');
+      if(learn){var ll=el('label'),lc=el('input');lc.type='checkbox';lc.checked=learn.classList.contains('on');
+        lc.onchange=function(){keep=true;learn.click();keep=false;lc.checked=learn.classList.contains('on')};
+        ll.appendChild(lc);ll.appendChild(document.createTextNode('🔁 Учить по расписанию'));pop.appendChild(ll)}
       Object.keys(F).forEach(function(n){var l=el('label'),c=el('input');c.type='checkbox';c.checked=has(n);
         c.onchange=function(){if(c.checked)put(n);else F[n]=F[n].filter(function(x){return keys.indexOf(x)<0});save();marks()};
         l.appendChild(c);l.appendChild(document.createTextNode(n));pop.appendChild(l)});
       btn('+ Новая папка',function(){var n=(prompt('Название папки')||'').trim();if(!n)return;if(!F[n])F[n]=[];put(n);save();marks();draw_()},pop)}
     draw_();document.body.appendChild(pop);
     var r=anchor.getBoundingClientRect();pop.style.top=(r.bottom+window.scrollY+4)+'px';pop.style.left=Math.max(8,Math.min(r.left+window.scrollX,window.innerWidth-pop.offsetWidth-8))+'px'}
-  window.FOLDERS={pick:openPop};
+  var SET=[];
+  window.FOLDERS={pick:openPop,train:function(keys){SET=keys;quiz('x')}};
+  document.addEventListener('rv-good',function(e){var E='❗ Мои ошибки',k=e.detail;if(F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}});
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.fd');
     if(b){e.preventDefault();e.stopPropagation();remember(b,b.dataset.k);openPop(b,[b.dataset.k]);return}
-    if(pop&&!e.composedPath().includes(pop))closePop()},true);
+    if(pop&&!keep&&!e.composedPath().includes(pop))closePop()},true);
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closePop()});
 
   function words(n){return (F[n]||[]).map(get).filter(Boolean)}
@@ -79,7 +85,7 @@
     return r}
   function folders(open){list.textContent='';cnt.textContent='Мои папки. Чтобы положить слово, нажми 📂 рядом с ним.';
     Object.keys(F).forEach(function(n){var d=el('details','st-c glass-card'),sum=el('summary'),body=el('div'),filled=false;
-      function title(){sum.textContent='📂 '+n+' · '+words(n).length}
+      function title(){var w_=words(n),k_=w_.filter(function(o){return RV.known(id(o))}).length;sum.textContent='📂 '+n+' · '+(w_.length?'знаешь '+k_+' из '+w_.length:'пусто')}
       title();d.style.padding='.3rem 1.1rem';body.appendChild(document.createComment(''));d.appendChild(sum);d.appendChild(body);list.appendChild(d);
       function fill(){if(filled)return;filled=true;var w=words(n);
         if(w.length)btn('🧩 Тренировать',function(){quiz('f:'+n)},body);
@@ -188,16 +194,18 @@
     function group(label){var g=el('optgroup');g.label=label;g.style.color='#000';pick.appendChild(g);return g}
     var LW=LV.words(),themes=window.themeTree(LW,en?window.EW_GROUPS:window.DW_GROUPS);
     opt(pick,'','Все слова (выбранный уровень)');
+    if(src==='x')opt(pick,'x','📋 Слова из списка · '+SET.length);
     var gf=group('Мои папки');Object.keys(F).forEach(function(n){opt(gf,'f:'+n,'📂 '+n+' · '+words(n).length)});
     themes.forEach(function(t,i){var g=group(t[0]+' · '+t[2]);if(t[1].length>1)opt(g,'t:'+i,'Вся тема «'+t[0]+'»');
       t[1].forEach(function(x,j){opt(g,'s:'+i+':'+j,x[0]+' · '+x[1].length)})});
     pick.value=src;pick.onchange=function(){quiz(pick.value)};
     function source(){var p=src.split(':');
+      if(p[0]==='x')return SET.map(get).filter(Boolean);
       if(p[0]==='f')return words(src.slice(2));
       if(p[0]==='t'&&themes[p[1]])return [].concat.apply([],themes[p[1]][1].map(function(x){return x[1]}));
       if(p[0]==='s'&&themes[p[1]])return themes[p[1]][1][p[2]][1];
       return LW}
-    var folder=src.indexOf('f:')===0;
+    var folder=src==='x'||src.indexOf('f:')===0;
     var top=el('div','gp-top'),seg=el('div','gp-seg');top.appendChild(pick);top.appendChild(seg);list.appendChild(top);
     [['choose','🔘 Выбрать из 4'],['write','✍️ Написать самой'],['build','🧱 Собрать предложение'],['match','🔗 Найти пары']].forEach(function(m){
       btn(m[1],function(){MODE=m[0];try{localStorage.setItem('quiz_mode',MODE)}catch(e){}quiz(src)},seg,'dx-b'+(MODE===m[0]?' cur':''))});
@@ -205,7 +213,7 @@
     var pool=shuffle(source().slice()),i=0,ok=0,all=0,failed={};
     var bar;function score(){cnt.textContent=(MODE==='match'?'Найди пары':MODE==='build'?'Собери предложение':'Вставь слово')+' · верно '+ok+' из '+all;if(bar)bar.style.width=(all?ok/all*100:0)+'%'}
     function record(w,right){all++;var k=id(w),E='❗ Мои ошибки';if(right)ok++;score();
-      if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
+      if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks();RV.miss(k)}
       /* из ошибок слово уходит, когда в новой тренировке отвечено верно с первого раза */
       else if(!failed[k]&&F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}}
     function finished(){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
@@ -283,9 +291,10 @@
     score();next()}
 
   function anki(){var t=tabs.querySelector('[data-t="p"]');if(t){t.click();list.scrollIntoView()}}
-  btn('🃏 Карточки Anki',anki,row,'rvb').setAttribute('data-anki','');
+  btn('🔁 Повторить сегодня',anki,row,'rvb').setAttribute('data-anki','');
   /* отдельная вкладка «Повторить» не нужна: это те же карточки, что и Anki */
   var old=tabs.querySelector('[data-t="p"]');if(old)old.style.display='none';
+  if(F['❗ Мои ошибки'])RV.add(F['❗ Мои ошибки']);
   RV.badge();
   btn('📂 Мои папки',function(){folders()},row,'rvb');
   btn('🧱 Собери предложение',function(){MODE='build';quiz('')},row,'rvb');

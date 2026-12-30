@@ -5,7 +5,8 @@
   var en=!!window.EW,lang=en?'en':'de';
   var st=document.createElement('style');
   st.textContent='.dx[hidden],.dx-b[hidden]{display:none}.dx{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}'
-   +'body.hidetr #list .wd>div:nth-child(2):not(.shown),body.hidetr #list .lr>div[lang]+div:not(.shown),body.hidetr #list .sr>.m:not(.shown){filter:blur(7px);cursor:pointer;user-select:none}'
+   +'body.hidetr #list .wd>div:nth-child(2):not(.shown),body.hidetr #list .lr>div[lang]+div:not(.shown),body.hidetr #list .sr>.m:not(.shown),body.hidew #list .wd>div:first-child:not(.shown),body.hidew #list .lr>div[lang]:not(.shown),body.hidew #list .sr>div[lang]:not(.shown){filter:blur(7px);cursor:pointer;user-select:none}'
+   +'body.hidew #list .wd:not(.open)>.ex{display:none!important}'
    +'.dx-t{width:100%;box-sizing:border-box;min-height:9rem;padding:.8rem 1rem;border-radius:14px;border:1px solid rgba(121,184,255,.35);background:rgba(15,15,30,.8);color:#fff;font:inherit;margin:.4rem 0}'
    +'.dx-miss span{display:inline-block;margin:.2rem;padding:.15rem .6rem;border-radius:999px;border:1px solid rgba(252,211,77,.35);background:rgba(252,211,77,.1);color:#fde68a}'
    +'.dx-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:.8rem;z-index:60;display:flex;gap:.4rem;align-items:center;white-space:nowrap;background:#161628;border:1px solid rgba(121,184,255,.4);border-radius:999px;padding:.4rem .8rem;color:#fff}'
@@ -20,7 +21,7 @@
   var row=el('div','dx'),top=el('div','dx');tabs.parentNode.insertBefore(top,tabs.nextSibling);tabs.parentNode.insertBefore(row,top.nextSibling);
   row.hidden=true;
   var more=btn('⚙️ Ещё',function(){row.hidden=!row.hidden;more.textContent=row.hidden?'⚙️ Ещё':'⚙️ Свернуть';
-    more.classList.toggle('on',!row.hidden||/hidetr|selmode/.test(document.body.className))},top);
+    more.classList.toggle('on',!row.hidden||/hidetr|hidew|selmode/.test(document.body.className))},top);
 
   /* ── разбор текста ── */
   var saved='';
@@ -62,12 +63,14 @@
         if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
         if(!w&&STOP[base])return}
       if(w)found.add(w);else miss.push(tok)});
-    var words=Array.from(found);
+    var words=Array.from(found),old=words.filter(function(w){return window.RV&&window.RV.known(en?w.en:w.de)});
+    words=words.filter(function(w){return old.indexOf(w)<0});
     cnt.textContent='Нашла в словаре: '+words.length+' слов, '+phrases.length+' выражений · не нашла: '+miss.length;
     var h='';
     if(phrases.length)h+='<div class="sh">Выражения · '+phrases.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+phrases.map(word).join('')+'</div>';
     if(words.length)h+='<div class="sh">Слова из текста · '+words.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+words.map(word).join('')+'</div>';
     out.innerHTML=h;
+    if(old.length){var more_=btn('👀 Показать знакомые слова ('+old.length+')',function(e){e.stopPropagation();more_.insertAdjacentHTML('afterend','<div class="glass-card" style="padding:.4rem 1.1rem">'+old.map(word).join('')+'</div>');more_.remove()},list);out.appendChild(more_)}
     var keys=phrases.concat(words).map(function(w){return en?w.en:w.de});
     if(keys.length){var all_=btn('📂 Всё в папку ('+keys.length+')',function(e){e.stopPropagation();window.FOLDERS.pick(all_,keys)},list);out.insertBefore(all_,out.firstChild)}
     if(miss.length){var t=el('div','sh','Нет в словаре (или это имя) · '+miss.length),m=el('div','dx-miss');
@@ -124,10 +127,12 @@
       .catch(function(){google('Встроенный переводчик не сработал.')})}
 
   /* ── скрыть перевод ── */
-  var hb=btn('🙈 Скрыть перевод',function(){var on=document.body.classList.toggle('hidetr');hb.classList.toggle('on',on);hb.textContent=on?'👀 Показать перевод':'🙈 Скрыть перевод';
+  var hide=0,HL=['🙈 Скрыть перевод','👀 Скрыт перевод · ещё раз: слово','👀 Скрыто слово · показать всё'];
+  var hb=btn(HL[0],function(){hide=(hide+1)%3;var c=document.body.classList;c.toggle('hidetr',hide===1);c.toggle('hidew',hide===2);
+    hb.classList.toggle('on',!!hide);hb.textContent=HL[hide];hb.title=HL[hide];
     [].forEach.call(list.querySelectorAll('.shown'),function(x){x.classList.remove('shown')})},row);
-  list.addEventListener('click',function(e){if(!document.body.classList.contains('hidetr')||e.target.closest('button,input,summary,a'))return;
-    var c=e.target.closest('.wd>div:nth-child(2),.lr>div[lang]+div,.sr>.m');if(c)c.classList.toggle('shown')});
+  list.addEventListener('click',function(e){if(!hide||e.target.closest('button,input,summary,a'))return;
+    var c=e.target.closest(hide===1?'.wd>div:nth-child(2),.lr>div[lang]+div,.sr>.m':'.wd>div:first-child,.lr>div[lang],.sr>div[lang]');if(c)c.classList.toggle('shown')});
 
   /* ── несколько слов сразу ── */
   var bar=el('div','dx-bar'),num=el('span');bar.hidden=true;bar.appendChild(num);document.body.appendChild(bar);
