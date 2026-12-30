@@ -152,7 +152,7 @@
   look.textContent='.dx-menu:not([hidden]){display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:.5rem;padding:.7rem;border-radius:18px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08)}.dx-menu .rvb{padding:.7rem .8rem;border-radius:12px;font-size:.9rem;text-align:left}'
    +'.gp-top{max-width:640px;margin:1rem auto .6rem;display:flex;flex-direction:column;gap:.55rem}'
    +'.gp-top select{width:100%;margin:0;padding:.75rem 1rem;border-radius:14px;background:rgba(22,22,40,.9);border:1px solid rgba(255,255,255,.14);color:#fff;font:inherit}'
-   +'.gp-seg{display:grid;grid-template-columns:1fr 1fr;gap:.25rem;padding:.25rem;border-radius:14px;background:rgba(255,255,255,.06)}'
+   +'.gp-seg{display:grid;grid-template-columns:repeat(2,1fr);gap:.25rem;padding:.25rem;border-radius:14px;background:rgba(255,255,255,.06)}'
    +'.gp-seg button{margin:0;border:0;border-radius:11px;background:none;color:rgba(226,232,240,.65);padding:.6rem}.gp-seg button.cur{background:rgba(121,184,255,.22);color:#fff;font-weight:700}'
    +'.gp{max-width:640px;margin:0 auto;padding:1.6rem 1.4rem;border-radius:22px;background:linear-gradient(160deg,rgba(60,66,110,.55),rgba(24,24,44,.85));border:1px solid rgba(255,255,255,.1);box-shadow:0 18px 40px rgba(0,0,0,.35)}'
    +'.gp-bar{height:6px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden;margin-bottom:1.2rem}.gp-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#5eead4,#79b8ff);transition:width .4s}'
@@ -163,11 +163,23 @@
    +'.gp-o button:hover{background:rgba(121,184,255,.16);border-color:rgba(121,184,255,.6);transform:translateY(-2px)}.gp-o button.ok,.gp-o button.ok:hover{background:rgba(74,222,128,.2);border-color:rgba(74,222,128,.75);transform:none}.gp-o button.no,.gp-o button.no:hover{background:rgba(248,113,113,.18);border-color:rgba(248,113,113,.75);transform:none}'
    +'.gp-h{display:block;margin:0 auto .8rem;border:0;background:none;color:rgba(226,232,240,.6);font:inherit;font-size:.92rem;cursor:pointer}.gp-h:hover{color:#fff}'
    +'.gp-a{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:1rem}.gp-a button{margin:0;border-radius:12px;padding:.65rem 1.3rem}.gp-a button.go{background:linear-gradient(90deg,rgba(94,234,212,.3),rgba(121,184,255,.35));border-color:rgba(121,184,255,.7);font-weight:700}'
-   +'@media(max-width:520px){.gp{padding:1.2rem .9rem}.gp-s{font-size:1.2rem}.gp-o{grid-template-columns:1fr}}';
+   +'.gp-t{color:rgba(226,232,240,.65);margin-bottom:.6rem}.gp-line,.gp-bank{display:flex;flex-wrap:wrap;gap:.45rem;justify-content:center;align-content:flex-start;min-height:3.2rem}.gp-line{padding:.7rem;border-radius:14px;border:2px dashed rgba(121,184,255,.35);margin-bottom:.9rem}.gp-line.ok{border-color:#4ade80}.gp-line.no{border-color:#f87171}'
+   +'.gp-w{margin:0;padding:.55rem .9rem;border-radius:12px;font:inherit;color:#fff;background:rgba(121,184,255,.16);border:1.5px solid rgba(121,184,255,.45);cursor:pointer}.gp-w:disabled{cursor:default}'
+   +'.gp-pairs{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}.gp-pairs>div{display:flex;flex-direction:column;gap:.5rem}.gp-p{flex:1;min-height:3.2rem;margin:0;padding:.55rem .7rem;border-radius:12px;font:inherit;color:#fff;background:rgba(255,255,255,.06);border:1.5px solid rgba(255,255,255,.12);cursor:pointer;overflow-wrap:anywhere}.gp-p.cur{background:rgba(121,184,255,.24);border-color:#79b8ff}.gp-p.ok{background:rgba(74,222,128,.16);border-color:rgba(74,222,128,.6);opacity:.55;cursor:default}.gp-p.no{background:rgba(248,113,113,.2);border-color:rgba(248,113,113,.75)}'
+   +'@media(max-width:520px){.gp-seg{grid-template-columns:1fr}.gp{padding:1.2rem .9rem}.gp-s{font-size:1.2rem}.gp-o{grid-template-columns:1fr}}';
   document.head.appendChild(look);
   row.classList.add('dx-menu');
   /* пропуски рисуем полоской, а не подчёркиваниями */
   function sentence(node,text){node.textContent='';text.split('_____').forEach(function(p,i){if(i)node.appendChild(el('span','gp-b'));node.appendChild(document.createTextNode(p))})}
+
+  /* ── собери предложение: пример из словаря, слова перемешаны ── */
+  var LOW={};(en?'the a an he she it we they you this that these those my your his her our their there please can do does did let what when where why how don\'t is are'
+    :'der die das den dem ein eine einen er sie es wir ihr du ich mein meine dein deine sein seine unser dieser diese dieses bitte heute gestern morgen nach bei mit von vor in im am an auf für zu zum zur wenn weil aber und oder was wie wo wann warum kann man hier dort jetzt').split(' ').forEach(function(x){LOW[x]=1});
+  function parts(w){var ex=w.ex;if(!ex||ex==='—'||/\/|[.!?…]["»“]?\s+\S/.test(ex.trim()))return null; /* только одно предложение */
+    var end=(ex.trim().match(/[.!?…]+["»“]?$/)||[''])[0],a=ex.trim().slice(0,ex.trim().length-end.length).split(/\s+/);
+    if(a.length<4||a.length>11)return null;
+    if(LOW[a[0].toLowerCase()])a[0]=a[0].toLowerCase(); /* большая буква не выдаёт начало */
+    return {words:a,end:end}}
 
   var timer,MODE='choose';try{MODE=localStorage.getItem('quiz_mode')||'choose'}catch(e){}
   function quiz(src){clearTimeout(timer);list.textContent='';src=src||'';
@@ -187,23 +199,47 @@
       return LW}
     var folder=src.indexOf('f:')===0;
     var top=el('div','gp-top'),seg=el('div','gp-seg');top.appendChild(pick);top.appendChild(seg);list.appendChild(top);
-    [['choose','🔘 Выбрать из 4'],['write','✍️ Написать самой']].forEach(function(m){
+    [['choose','🔘 Выбрать из 4'],['write','✍️ Написать самой'],['build','🧱 Собрать предложение'],['match','🔗 Найти пары']].forEach(function(m){
       btn(m[1],function(){MODE=m[0];try{localStorage.setItem('quiz_mode',MODE)}catch(e){}quiz(src)},seg,'dx-b'+(MODE===m[0]?' cur':''))});
     list.appendChild(box);
     var pool=shuffle(source().slice()),i=0,ok=0,all=0,failed={};
-    var bar;function score(){cnt.textContent='Вставь слово · верно '+ok+' из '+all;if(bar)bar.style.width=(all?ok/all*100:0)+'%'}
+    var bar;function score(){cnt.textContent=(MODE==='match'?'Найди пары':MODE==='build'?'Собери предложение':'Вставь слово')+' · верно '+ok+' из '+all;if(bar)bar.style.width=(all?ok/all*100:0)+'%'}
+    function record(w,right){all++;var k=id(w),E='❗ Мои ошибки';if(right)ok++;score();
+      if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
+      /* из ошибок слово уходит, когда в новой тренировке отвечено верно с первого раза */
+      else if(!failed[k]&&F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}}
+    function finished(){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
+      if(all)btn('🔁 Ещё раз',function(){quiz(src)},box)}
+    /* ── найди пары: 6 слов слева, переводы справа вперемешку ── */
+    function match(){var round=[],later=[],used={},w;
+      while(i<pool.length&&round.length<6){w=pool[i++];var t=tr(w),k='w'+id(w),m='t'+t.toLowerCase();
+        if(!t||t==='—')continue;if(used[k]||used[m]){later.push(w);continue}used[k]=used[m]=1;round.push(w)}
+      [].push.apply(pool,later);
+      if(!round.length)return finished();
+      var pb=el('div','gp-bar');bar=el('i');pb.appendChild(bar);box.appendChild(pb);score();
+      box.appendChild(el('div','gp-t','Нажми слово, потом его перевод'));
+      var g=el('div','gp-pairs'),L=el('div'),R=el('div'),sel=null,left=round.length,missed=new Set(),acts=el('div','gp-a');g.appendChild(L);g.appendChild(R);box.appendChild(g);
+      function cell(col,o,text,side){var b=btn(text,function(){
+          if(!sel||sel.side===side){if(sel)sel.b.classList.remove('cur');sel={b:b,o:o,side:side};b.classList.add('cur');return}
+          var first=sel;sel=null;first.b.classList.remove('cur');
+          var word_=side==='r'?first.o:o,mean=side==='r'?o:first.o;
+          if(word_===mean){[b,first.b].forEach(function(x){x.classList.add('ok');x.disabled=true});
+            if(!missed.has(word_))record(word_,true);
+            if(!--left){btn('Дальше →',next,acts,'dx-b go').focus();if(!missed.size)timer=setTimeout(function(){if(box.isConnected)next()},2500)}}
+          else{if(!missed.has(word_)){missed.add(word_);record(word_,false)}
+            [b,first.b].forEach(function(x){x.classList.add('no');setTimeout(function(){x.classList.remove('no')},800)})}},col,'gp-p')}
+      shuffle(round.slice()).forEach(function(o){cell(L,o,id(o),'l')});
+      shuffle(round.slice()).forEach(function(o){cell(R,o,tr(o),'r')});
+      box.appendChild(acts)}
     function next(){clearTimeout(timer);box.textContent='';var w,s,g;
+      if(MODE==='match')return match();
       /* в папке тренируются все слова: без пропуска в примере спрашиваем по переводу */
-      while(i<pool.length){w=pool[i++];g=s=gap(w);if(!s&&folder&&tr(w))s='Как это сказать: «'+tr(w)+'»?';if(s)break}
-      if(!s){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
-        if(all)btn('🔁 Ещё раз',function(){quiz(src)},box);return}
+      while(i<pool.length){w=pool[i++];if(MODE==='build'){g=null;s=parts(w)}else g=s=gap(w);if(!s&&folder&&MODE!=='build'&&tr(w))s='Как это сказать: «'+tr(w)+'»?';if(s)break}
+      if(!s)return finished();
       var pb=el('div','gp-bar');bar=el('i');pb.appendChild(bar);pb.title='Доля верных ответов';box.appendChild(pb);
-      var q=el('div','gp-s');sentence(q,s);box.appendChild(q);
+      var q=el('div','gp-s');if(MODE!=='build')sentence(q,s);box.appendChild(q);
       var hint,done=false,acts=el('div','gp-a');
-      function answered(right,note){done=true;all++;var k=id(w),E='❗ Мои ошибки';if(right)ok++;score();
-        if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
-        /* из ошибок слово уходит, когда в новой тренировке отвечено верно с первого раза */
-        else if(!failed[k]&&F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}
+      function answered(right,note){done=true;record(w,right);
         q.textContent=w.ex&&w.ex!=='—'?w.ex:id(w)+' — '+tr(w);
         hint.textContent=id(w)+' — '+tr(w);
         if(note)box.appendChild(el('div','m',note));
@@ -212,7 +248,21 @@
         if(acts.parentNode!==box)box.appendChild(acts);acts.textContent='';
         var put=btn('📂 В папку',function(){clearTimeout(timer);window.FOLDERS.pick(put,[k])},acts);
         btn('Дальше →',next,acts,'dx-b go').focus()}
-      if(MODE==='write'){
+      if(MODE==='build'){
+        q.textContent='Расставь слова по порядку';q.className='gp-t';
+        var line_=el('div','gp-line'),bank=el('div','gp-bank'),placed=[];
+        hint=btn('💡 Подсказка',function(){hint.textContent=id(w)+' — '+tr(w)+' · начинается с «'+s.words[0]+'»'},box,'gp-h');
+        box.appendChild(line_);box.appendChild(bank);
+        var mix=shuffle(s.words.slice());if(mix.join(' ')===s.words.join(' '))mix.reverse();
+        function finish(right){[].forEach.call(box.querySelectorAll('.gp-w'),function(x){x.disabled=true});acts.textContent='';
+          line_.classList.add(right?'ok':'no');answered(right,right?'':'В примере порядок такой (бывают и другие правильные):');
+          q.textContent=w.ex;q.className='gp-s'}
+        mix.forEach(function(t){var b=btn(t,function(){if(done)return;
+            if(b.parentNode===bank){line_.appendChild(b);placed.push(b)}else{bank.appendChild(b);placed.splice(placed.indexOf(b),1)}
+            if(placed.length===s.words.length)finish(placed.map(function(x){return x.textContent}).join(' ')===s.words.join(' '))},bank,'gp-w')});
+        if(s.end)box.appendChild(el('div','m','В конце: '+s.end));
+        box.appendChild(acts);btn('Не знаю',function(){if(!done)finish(false)},acts)
+      }else if(MODE==='write'){
         if(g)box.appendChild(el('div','m gp-m',tr(w)));
         hint=btn('💡 Подсказка',function(){var a=id(w).replace(/^(to|der|die|das) /,'');hint.textContent='Начинается на «'+a[0]+'», букв: '+a.length},box,'gp-h');
         var inp=el('input','gp-i');inp.lang=lang;inp.autocomplete='off';inp.spellcheck=false;inp.autocapitalize='off';
@@ -238,5 +288,7 @@
   var old=tabs.querySelector('[data-t="p"]');if(old)old.style.display='none';
   RV.badge();
   btn('📂 Мои папки',function(){folders()},row,'rvb');
-  btn('🧩 Вставь слово',function(){quiz('')},row,'rvb');
+  btn('🧱 Собери предложение',function(){MODE='build';quiz('')},row,'rvb');
+  btn('🔗 Найди пары',function(){MODE='match';quiz('')},row,'rvb');
+  btn('🧩 Вставь слово',function(){if(MODE==='build'||MODE==='match')MODE='choose';quiz('')},row,'rvb');
 })();
