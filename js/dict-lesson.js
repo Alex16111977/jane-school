@@ -40,9 +40,14 @@ sich vorbereiten|auf + Akk|📚|готуватися до|Ich bereite mich auf d
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   var st=el('style');st.textContent='.ls{max-width:640px;margin:0 auto;padding:1.4rem 1.2rem;text-align:center;border-radius:22px;background:rgba(40,44,80,.6);border:1px solid rgba(255,255,255,.1)}.ls .e{font-size:2.8rem}.ls .b{font-size:1.5rem;font-weight:700}.ls .g{color:#fde68a;font-size:1.15rem}.ls .x{font-size:1.2rem;margin-top:.9rem}.ls .u{opacity:.6}.ls button{margin:.8rem .25rem 0;padding:.65rem 1.2rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(121,184,255,.16);color:#fff;font:inherit;cursor:pointer}.ls input{width:100%;box-sizing:border-box;margin-top:.8rem;padding:.7rem 1rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(15,15,30,.8);color:#fff;font:inherit;text-align:center}';
   document.head.appendChild(st);
-  function pick(){var n=Date.now();
-    var due=D.filter(function(w){return S[w.id]&&S[w.id].d<=n}),fresh=D.filter(function(w){return !S[w.id]});
-    return due.concat(fresh).slice(0,5)}
+  /* свои слова из папок тоже идут в урок: до трёх из пяти */
+  function own(){var f={},r=[];try{f=JSON.parse(localStorage.getItem('de_folders'))||{}}catch(e){}
+    var keys={};Object.keys(f).forEach(function(n){f[n].forEach(function(k){keys[k]=1})});
+    (window.DW||[]).forEach(function(w){if(keys[w.de]&&w.ru&&w.ex&&w.ex!=='—')r.push({id:'own '+w.de,own:1,v:w.de,g:'',e:(window.EMO||{})[w.de]||'📌',ua:w.ru,ex:w.ex,exu:''})});return r}
+  function pick(){var n=Date.now(),fit=function(w){return !S[w.id]||S[w.id].d<=n};
+    var mine=own().filter(fit).slice(0,3),due=D.filter(function(w){return S[w.id]&&S[w.id].d<=n}),fresh=D.filter(function(w){return !S[w.id]});
+    var has={};mine.forEach(function(w){has[w.v]=1});
+    return mine.concat(due.concat(fresh).filter(function(w){return !has[w.v]})).slice(0,5)}
   function mix(a){return a.slice().sort(function(){return Math.random()-.5})}
   function start(){
     var set=pick(),steps=[],wrong={};list.textContent='';
@@ -61,8 +66,14 @@ sich vorbereiten|auf + Akk|📚|готуватися до|Ich bereite mich auf d
         line('u','Эти слова вернутся через день и через неделю. Ошибки можно повторить уже сейчас.');next('Ещё урок',start);return}
       var kind=steps[i][0],w=steps[i][1];cnt.textContent='Урок на 5 минут · шаг '+(i+1)+' из '+steps.length;
       if(kind==='card'){line('e',w.e);line('b',w.v,'de');line('g',w.g);line('u',w.ua);line('x',w.ex,'de');line('u',w.exu);line('u','Прочитай пример вслух два раза.');next('Сказала →')}
+      else if(kind==='talk'&&w.own){line('u','Придумай и скажи вслух своё предложение про себя.');line('b',w.v,'de');line('u',w.ua);next('Сказала →')}
       else if(kind==='talk'){line('u','Ответь вслух про себя. Глагол: '+w.v+' '+w.g);line('x',w.q,'de');
         var open=next('Показать пример ответа',function(){open.remove();line('x',w.a,'de');line('u',w.au);line('u','Теперь скажи свой вариант.');next('Сказала →')})}
+      else if(w.own){line('e',w.e);line('b',w.v,'de');line('x','Что это значит?');
+        var ans=[w.ua];mix(window.DW).some(function(o){if(o.ru&&ans.indexOf(o.ru)<0&&/^(der|die|das) /.test(o.de)===/^(der|die|das) /.test(w.v))ans.push(o.ru);return ans.length===4});
+        var was=false;mix(ans).forEach(function(o){var b=next(o,function(){if(was)return;was=true;
+          if(o===w.ua){b.style.background='rgba(74,222,128,.22)';setTimeout(function(){i++;show()},700)}
+          else{wrong[w.id]=1;b.style.background='rgba(248,113,113,.22)';line('g','Правильно: '+w.ua);line('x',w.ex,'de');next('Дальше →')}})})}
       else{line('e',w.e);line('b',w.v,'de');line('u',w.ua);line('x','Какое управление?');
         var opts=[w.g];mix(D).forEach(function(o){if(opts.length<4&&opts.indexOf(o.g)<0&&o.v!==w.v)opts.push(o.g)});
         var done=false;mix(opts).forEach(function(o){var b=next(o,function(){if(done)return;done=true;

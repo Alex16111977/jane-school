@@ -28,7 +28,7 @@ window.randomByTheme=function(words,groups){
   if(t)pool=t[1].reduce(function(a,x){return a.concat(x[1])},[]); else name='';
   var chips=[['','⭐ Все темы']].concat(tree.map(function(x){return [x[0],x[0]]})).map(function(c){
     return '<button type="button" class="more rvb'+(c[0]===name?' on':'')+'" data-r="1" data-th="'+c[0]+'" style="margin:0">'+c[1]+'</button>'}).join('');
-  return {pool:pool,name:name,chips:'<div style="display:flex;gap:.4rem;flex-wrap:wrap;margin:.4rem 0">'+chips+'</div>'};
+  return {pool:pool,name:name,chips:'<details style="margin:.4rem 0"><summary class="dx-b" style="display:inline-block;cursor:pointer">Тема: '+(name||'все')+' ▾</summary><div style="display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0">'+chips+'</div></details>'};
 };
 /* 10 случайных без повторов: показанное запоминается, пока не пройден весь набор */
 window.pickNew=function(pool,n,lang,key){

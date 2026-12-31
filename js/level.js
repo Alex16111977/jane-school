@@ -11,6 +11,7 @@ window.Level=function(o){
   box.addEventListener('click',function(){try{localStorage.setItem(LK,cur)}catch(e){}});
   setTimeout(function(){var v;try{v=localStorage.getItem(LK)}catch(e){}var b=v&&box.querySelector('[data-l="'+v+'"]');if(b)b.click()},0);
   return {cur:function(){return cur},
-    words:function(){return cache[cur]||(cache[cur]=all.filter(function(w){return L[o.key(w)]===cur}))},
-    badge:function(k){var F=(window.FREQ||{})[k];return (F?' <span title="часто повторяется" style="font-size:.8rem">🔥'+F+'</span>':'')+((window.MEDIA||{})[k]?' <span title="из видео или песни" style="font-size:.8rem">🎬</span>':'')+(L[k]?' <span class="m" style="font-size:.7rem;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 .3rem">'+L[k]+'</span>':'')}}
+    words:function(){if(cache[cur])return cache[cur];var C=window.CORE||{},Z=window.ZIPF,a=all.filter(function(w){return L[o.key(w)]===cur});
+      if(Z)a.sort(function(x,y){var i=o.key(x),j=o.key(y);return (C[j]||0)-(C[i]||0)||(Z[j]||0)-(Z[i]||0)});return cache[cur]=a},
+    badge:function(k){var F=(window.FREQ||{})[k];return ((window.CORE||{})[k]?' <span title="ядро: базовое частое слово" style="font-size:.7rem;opacity:.7;border:1px solid currentColor;border-radius:6px;padding:0 .3em">ядро</span>':'')+(F?' <span title="часто повторяется" style="font-size:.8rem">🔥'+F+'</span>':'')+((window.MEDIA||{})[k]?' <span title="из видео или песни" style="font-size:.8rem">🎬</span>':'')+(L[k]?' <span class="m" style="font-size:.7rem;border:1px solid rgba(255,255,255,.2);border-radius:6px;padding:0 .3rem">'+L[k]+'</span>':'')}}
 };

@@ -29,7 +29,7 @@
     function lead(o){var h=o.h.split(',')[0];return h===v||base[h]||o.h.split(' / ').indexOf(v)>=0?0:1}
     index().forEach(function(o){if((base[o.h.split(',')[0]]||o.h.split(' / ').indexOf(v)>0)&&a.indexOf(o)<0){a.push(o);var i=c.indexOf(o);if(i>=0)c.splice(i,1)}});
     function short(m,n){return lead(m)-lead(n)||(Object.keys(base).length?/^(der|die|das) /.test(word(m.w))-/^(der|die|das) /.test(word(n.w)):0)||m.h.length-n.h.length||m.h.localeCompare(n.h)}
-    var seen={};return a.sort(short).concat(b.sort(short),c.sort(short)).filter(function(o){if(seen[o.h])return false;return seen[o.h]=1}).slice(0,8)}
+    var seen={};return a.sort(short).concat(Object.keys(base).length?[]:b.sort(short),c.sort(short)).filter(function(o){if(seen[o.h])return false;return seen[o.h]=1}).slice(0,8)}
   function close(){list.hidden=true;sel=-1}
   /* недавние запросы: показываются по клику в пустую строку */
   var KEY=(en?'en':'de')+'_recent';

@@ -55,27 +55,29 @@
         </nav>
         <div class="page-header" style="text-align:left; padding-top:1rem"><h1>Немецкий словарь</h1><p id="cnt"></p></div>
         <div class="st-bar"><input id="q" type="search" placeholder="Найти слово"></div>
-        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="f">🔥 Частые</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="v">🎬 Видео и песни</button><button data-t="w">📚 По темам</button><button data-t="s">Фразы</button><button data-t="l">Живая речь</button></div>
+        <div id="tabs"><button data-t="all" class="on">Всё</button><button data-t="p">🔁 Повторить</button><button data-t="r">🎲 Случайные</button><button data-t="m">🧩 По смыслу</button><button data-t="w">📚 По темам</button><button data-t="s">Фразы</button><button data-t="l">Живая речь</button></div>
         <div id="list"></div>
     </div>
-    <script src="js/de-emoji.js?v=144"></script>
-    <script src="js/de-def.js?v=147"></script>
-    <script src="js/de-words-all.js?v=161"></script>
-    <script src="js/de-forms.js?v=110"></script>
+    <script src="js/de-emoji.js?v=149"></script>
+    <script src="js/de-def.js?v=152"></script>
+    <script src="js/de-words-all.js?v=166"></script>
+    <script src="js/de-forms.js?v=111"></script>
     <script src="js/de-saetze.js?v=3"></script>
     <script src="js/de-lebendig.js?v=1"></script>
     <script>window.WK=[] /* раздел карточек убран: всё из них теперь обычные слова и фразы */</script>
     <script src="js/search-forms.js?v=5"></script>
     <script src="js/de-verbs.js?v=3"></script>
     <script src="js/de-notes.js?v=6"></script>
-    <script src="js/de-levels.js?v=120"></script>
-    <script src="js/de-media.js?v=41"></script>
+    <script src="js/de-levels.js?v=125"></script>
+    <script src="js/de-core.js?v=20"></script>
+    <script src="js/de-media.js?v=47"></script>
     <script src="js/de-freq.js?v=1"></script>
-    <script src="js/dict-merge.js?v=3"></script>
-    <script src="js/level.js?v=4"></script>
+    <script src="js/leb-words.js?v=3"></script>
+    <script src="js/dict-merge.js?v=4"></script>
+    <script src="js/level.js?v=5"></script>
     <script src="js/de-register.js?v=1"></script>
-    <script src="js/themes.js?v=3"></script>
-    <script src="js/review.js?v=15"></script>
+    <script src="js/themes.js?v=5"></script>
+    <script src="js/review.js?v=17"></script>
     <script src="js/de-sinn.js?v=2"></script>
     <script>
 var $=function(i){return document.getElementById(i)},list=$('list'),q=$('q'),cnt=$('cnt'),B=[],T,tab='all';
@@ -126,10 +128,11 @@ return FM[v]||{}}
 function found(v){var t=SF(v),low=v.toLowerCase(),res={w:[],s:[],l:[],k:[]};
 var rank=[[],[],[],[],[],[],[],[]];
 /* набрали форму (ging, bin, Häuser) → сначала само слово */
-var base=baseForms(low);
-LV.words().forEach(function(w){if(!t(w.de+' '+(w.ru||'')+' '+(w.en||''))&&!(low.indexOf(" ")>0&&(w.ex||"").toLowerCase().indexOf(low.replace(/[.!?]+$/,""))>=0))return;var k=head(w),one=k.indexOf(' ')<0;
+var base=baseForms(low),many=low.indexOf(' ')>0;
+if(many)low.split(/\s+/).forEach(function(x){if(!/^(der|die|das|sich|ich|du|er|sie|es|wir|ihr|schon|nicht|ein|eine)$/.test(x))Object.assign(base,baseForms(x))});
+LV.words().forEach(function(w){if(!(many&&base[head(w).split(',')[0]])&&!t(w.de+' '+(w.ru||'')+' '+(w.en||''))&&!(low.indexOf(" ")>0&&(w.ex||"").toLowerCase().indexOf(low.replace(/[.!?]+$/,""))>=0))return;var k=head(w),one=k.indexOf(' ')<0;
 var tr=[w.ru,w.en].join(';').toLowerCase().split(/\s*[,;\/]\s*/);
-var h1=k.split(',')[0];rank[h1===low||base[h1]?0:k.indexOf(low)===0?1:tr.indexOf(low)>=0?2:(' '+k).indexOf(' '+low)>=0?3:tr.some(function(x){return x.indexOf(low)===0})?4:one&&t(k)?5:t(w.de)?6:7].push(w)});
+var h1=k.split(',')[0];rank[w.de.toLowerCase().split(', ')[0]===low||h1===low||base[h1]?0:k.indexOf(low)===0?1:tr.indexOf(low)>=0?2:(' '+k).indexOf(' '+low)>=0?3:tr.some(function(x){return x.indexOf(low)===0})?4:one&&t(k)?5:t(w.de)?6:7].push(w)});
 rank[0].sort(function(a,b){return /^(der|die|das) /.test(a.de)-/^(der|die|das) /.test(b.de)});
 [1,3,4,5].forEach(function(n){rank[n].sort(function(a,b){return head(a).length-head(b).length})});
 res.w=[].concat.apply([],rank);
@@ -168,7 +171,8 @@ return T.chips+btn+'<div class="glass-card" style="padding:.4rem 1.1rem">'+a.map
 var RV=window.Review({lang:'de',list:list,words:function(){return W},key:function(w){return w.de},view:function(w){return {word:w.de,tr:w.ru||w.en||'',more:[(window.DF||{})[w.de],w.en,(window.VERBS||{})[w.de]].concat((window.NOTES||{})[w.de]||[]).filter(Boolean).join(' · '),ex:w.ex&&w.ex!=='—'?w.ex:''}},redraw:function(){draw()}});
 var LV=window.Level({words:W,key:function(w){return w.de},after:$('tabs'),change:function(){cv=null;draw()}});
 function freq(){var a=window.freqWords(LV.words());cnt.textContent='Часто повторяются: '+a.length+' слов. Число у 🔥 показывает, на скольких страницах сайта встретилось';return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(a,word)+'</div>'}
-function media(){var a=LV.words().filter(function(w){return (window.MEDIA||{})[w.de]}).reverse();cnt.textContent='Из видео и песен: '+a.length+' слов (сначала новые)';return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(a,word)+'</div>'}
+function media(){var a=LV.words().filter(function(w){return (window.MEDIA||{})[w.de]}).reverse();cnt.textContent='Из видео и песен: '+a.length+' слов (по темам, внутри сначала новые)';return window.themeTree(a,window.DW_GROUPS).map(function(t){return det(esc(t[0])+' · '+t[2],function(){
+return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})}).join('')}
 function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():tab==='v'?media():tab==='f'?freq():v.length>1?results(v):browse()}
 list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=B[d.dataset.i]()},true);
 list.onclick=function(e){var b=e.target;if(!b.classList.contains('more'))return;
@@ -182,18 +186,20 @@ draw();RV.badge();
     </script>
     <script src="js/dict-counts.js?v=3"></script>
     <script src="js/copy.js?v=5"></script>
-    <script src="js/search-box.js?v=7"></script>
-    <script src="js/dict-extras.js?v=17"></script>
-    <script src="js/dict-folders.js?v=23"></script>
+    <script src="js/search-box.js?v=8"></script>
+    <script src="js/dict-extras.js?v=26"></script>
+    <script src="js/dict-folders.js?v=25"></script>
     <script src="js/de-colloc.js?v=1"></script>
-    <script src="js/colloc-quiz.js?v=2"></script>
+    <script src="js/colloc-quiz.js?v=3"></script>
     <script src="js/nav-dropdown.js" defer></script>
 <script src="js/dict-ui.js?v=7"></script>
 <script src="js/dict-story.js?v=1"></script>
 <script src="js/dict-assoc.js?v=1"></script>
 <script src="js/dict-buttons.js?v=6"></script>
-<script src="js/dict-mobile.js?v=4"></script>
+<script src="js/dict-mobile.js?v=7"></script>
 <script src="js/dict-sync.js?v=1"></script>
-<script src="js/dict-lesson.js?v=2"></script>
+<script src="js/dict-home.js?v=2"></script>
+<script src="js/dict-lesson.js?v=4"></script>
+<script src="js/dict-day.js?v=4"></script>
 </body>
 </html>

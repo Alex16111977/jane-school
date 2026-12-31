@@ -12,7 +12,10 @@
   function start(){clearTimeout(timer);list.textContent='';
     var box=el('div','gp glass-card'),pool=shuffle(window.COLLOC.slice()),i=0,ok=0,all=0;list.appendChild(box);
     function score(){cnt.textContent='С каким глаголом · верно '+ok+' из '+all}
-    function next(){clearTimeout(timer);box.textContent='';var c=pool[i++];
+    var seen=0;
+    function next(){clearTimeout(timer);box.textContent='';
+      if(seen===7){box.appendChild(el('p','gp-t','Готово! Серия из 7 пройдена 🎉 Верно '+ok+' из '+all+'.'));btn('Следующая серия →',function(){seen=0;ok=0;all=0;score();next()},box,'dx-b go').focus();return}
+      var c=pool[i++];if(c)seen++;
       if(!c){box.appendChild(el('p','','Сочетания закончились 🎉 Верно '+ok+' из '+all+'.'));btn('🔁 Ещё раз',start,box);return}
       var q=el('div','gp-s'),gapEl=el('span','gp-b');
       if(en){q.appendChild(gapEl);q.appendChild(document.createTextNode(' '+c[4]))}
@@ -25,7 +28,10 @@
           b.classList.add(good?'ok':'no');[].forEach.call(o.children,function(x){if(x.textContent===right)x.classList.add('ok')});
           gapEl.replaceWith(el('b','',c[1].join(' / ')));
           if(c[3])box.appendChild(el('div','m',c[3]));
-          var a=el('div','gp-a');box.appendChild(a);btn('Дальше →',next,a,'dx-b go').focus();
+          var a=el('div','gp-a');box.appendChild(a);
+          var phrase_=(en?c[1][0]+' '+c[4]:c[0]+' '+c[1][0]).toLowerCase(),hit=(window.DW||window.EW||[]).filter(function(w){return String(en?w.en:w.de).toLowerCase()===phrase_})[0];
+          if(hit&&window.FOLDERS){var put=btn('📂 В папку',function(){clearTimeout(timer);window.FOLDERS.pick(put,[en?hit.en:hit.de])},a)}
+          btn('Дальше →',next,a,'dx-b go').focus();
           if(good)timer=setTimeout(function(){if(box.isConnected)next()},4000)},o)})}
     score();next()}
   btn('🧲 С каким глаголом',start,row,'rvb');

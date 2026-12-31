@@ -49,6 +49,8 @@
       else{if(!MAP.many.has(p[0]))MAP.many.set(p[0],[]);MAP.many.get(p[0]).push([p,w])}});
     if(!en)W.forEach(function(w){var k=norm(w.de).replace(/^sich( \([ad]\))? /,'').replace(/ (mit|an|auf|über|von|für|um|zu|bei|nach|vor)$/,'');
       if(k&&k.indexOf(' ')<0&&!MAP.one.has(k))MAP.one.set(k,w)});
+    /* «das Wort, ¨er / -e», «gut, besser, best-»: само слово — это часть до запятой */
+    if(!en)W.forEach(function(w){if(w.de.indexOf(', ')<0)return;var k=norm(w.de.split(', ')[0]).replace(/^sich /,'');if(k&&k.indexOf(' ')<0&&!MAP.one.has(k))MAP.one.set(k,w)});
     return MAP}
   /* немецкая форма → возможные начальные: окончания, степени сравнения, спряжение, причастия, умлаут */
   var IRR={umgib:'umgeben',vornimmst:'vornehmen',vornimmt:'vornehmen',nimmst:'nehmen',nimmt:'nehmen',denselben:'derselbe',dasselbe:'derselbe',dieselbe:'derselbe',gefolgsleute:'gefolgsmann',gefolgsleuten:'gefolgsmann',shetlands:'shetlandinseln',orkneys:'orkneyinseln'};
@@ -73,29 +75,69 @@
     Object.keys(D).forEach(function(k){if(D[k].indexOf('·')<0)return;var w=M.get(norm(k));if(!w||!/^[a-zäöü]/.test(w.de))return;
       D[k].split('·').forEach(function(x){x=x.trim().toLowerCase().replace(/^(er|sie|es) /,'').replace(/^(ist|hat) /,'');if(x&&x.indexOf(' ')<0&&!VF.has(x))VF.set(x,w)})});
     return VF}
+  /* причастие → глагол: «gehört» это и форма gehören, и причастие от hören */
+  var PT;
+  function participle(t){if(!PT){PT=new Map();var M=map().one,D=window.DF||{};
+      Object.keys(D).forEach(function(k){var m=D[k].match(/(?:ist|hat) (\S+)$/),w=m&&M.get(norm(k));if(w&&/^[a-zäöü]/.test(w.de)&&!PT.has(m[1]))PT.set(m[1],w)});
+      /* у кого форм нет в списке: ge- + -t от инфинитива из словаря */
+    }
+    /* сначала простой глагол (ge + hör + t → hören): у gehören причастие выглядит так же */
+    var x=t.match(/^ge(\p{Ll}+?)e?t$/u),simple=x&&map().one.get(x[1]+'en');return simple||PT.get(t)}
+  /* опечатки: сначала известные, потом одна-две типичные замены (двойная буква, d/t, h, ie, ß, умлаут) */
+  var TYPO={eigendlich:'eigentlich',garnicht:'gar nicht',jamals:'jemals',meind:'meint',befohr:'bevor',augefallen:'aufgefallen',aufeinmal:'auf einmal',
+    endchuldigt:'entschuldigt',entspand:'entspannt',vertig:'fertig',singel:'single',wehsen:'wesen',wixer:'wichser',wixern:'wichser',geschokt:'geschockt',feinfülieger:'feinfühlig',kurtz:'kurz',tema:'thema',gefahern:'gefahren',bettrift:'betrifft',beileufig:'beiläufig'};
+  function exact(t){var M=map(),w=M.one.get(t)||verbForms().get(t);
+    if(!w)Array.from(window.SF_LEMMAS(t,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});return w}
+  var RULES=[[/(\p{L})\1/u,'$1'],[/([bdfgklmnprst])/,'$1$1'],[/d/,'t'],[/t$/,'d'],[/ie/,'i'],[/i/,'ie'],[/([aeouäöü])h/,'$1'],[/([aeouäöü])/,'$1h'],[/ss/,'ß'],[/ß/,'ss'],[/a/,'ä'],[/o/,'ö'],[/u/,'ü'],[/tz/,'z'],[/ck/,'k'],[/k/,'ck'],[/v/,'f'],[/f/,'v'],[/eu/,'äu']];
+  function variants(t){var out=[];RULES.forEach(function(r){var g=new RegExp(r[0].source,r[0].flags+'g'),m;
+      while((m=g.exec(t))){var v=t.slice(0,m.index)+m[0].replace(r[0],r[1])+t.slice(m.index+m[0].length);if(v!==t&&out.indexOf(v)<0)out.push(v);if(/\$$/.test(r[0].source))break}});return out}
+  /* множественное с умлаутом: «Wörter» → das Wort, «Häusern» → das Haus, «Söhne» → der Sohn */
+  function umlautPlural(t){var m=t.match(/^(.*?)(äu|ä|ö|ü)([^äöü]*?)(ern|er|en|e|n)?$/);if(!m)return;
+    var x=m[1]+{'äu':'au','ä':'a','ö':'o','ü':'u'}[m[2]]+m[3],w=map().one.get(x);return w&&/^(der|die|das) /.test(w.de)?w:undefined}
+  /* вернёт {word, as} или undefined */
+  function typo(t){if(en||t.length<3)return;
+    if(TYPO[t]){var c=TYPO[t],w=exact(c)||W.filter(function(x){return String(x.de).toLowerCase().indexOf(c)===0})[0]||exact(c.split(' ').pop());if(w)return {w:w,as:c}}
+    if(t.length<4)return;var x,one=t.replace(/(\p{L})\1\1+/gu,'$1');if(one!==t){x=exact(one);if(x)return {w:x,as:one}}
+    var v=variants(t),i;
+    for(i=0;i<v.length;i++){x=map().one.get(v[i])||verbForms().get(v[i]);if(x)return {w:x,as:v[i]}}
+    for(i=0;i<v.length;i++){x=exact(v[i]);if(x)return {w:x,as:v[i]}}
+    for(i=0;i<v.length&&t.length>5;i++){var two=variants(v[i]);for(var j=0;j<two.length;j++){x=map().one.get(two[j])||verbForms().get(two[j]);if(x)return {w:x,as:two[j]}}}}
   /* отделяемая приставка стоит в конце части предложения: «fängt die Förderung an» → anfangen */
-  var SEP=/^(ab|an|auf|aus|bei|ein|mit|nach|vor|zu|zurück|weg|los|hin|her|fest|teil|statt|weiter|raus|rein|runter|rüber)$/;
-  function separable(text){var res={at:{},skip:{}},i=0;if(en)return res;
-    text.replace(/[’ʼ]/g,"'").split(/[.,;:!?…\n()"„“]|(?=\s(?:und|aber|oder|denn)\s)/).forEach(function(part){
+  var SEP=/^(ab|an|auf|aus|bei|ein|mit|nach|vor|zu|zurück|weg|los|hin|her|fest|teil|statt|weiter|raus|rein|runter|rüber|um|durch|über|unter|wieder|zusammen|kennen|dar|fort|heim|entgegen|hinzu|nieder|vorbei|wahr|hinaus|hinein|heraus|herein|zurecht|fern)$/;
+  function phrasal(text){var res={at:{},skip:{}},i=0,M=map().many;
+    text.replace(/[’ʼ]/g,"'").split(/[.,;:!?…\n()"“”]/).forEach(function(part){
+      var t=(part.toLowerCase().match(/\p{L}+(?:['-]\p{L}+)*/gu)||[]),start=i;i+=t.length;
+      for(var j=0;j<t.length-2;j++){
+        if(!/^(it|them|me|you|him|her|us|this|that|these|those|the|my|your|his|our|their|a|an)$/.test(t[j+1]))continue;
+        var forms=window.SF_LEMMAS(t[j],lang);forms.add(t[j]);
+        for(var k=j+2;k<Math.min(t.length,j+5);k++){var p=t[k];if(!/^(up|off|on|out|down|away|back|over)$/.test(p))continue;
+          /* «on the table» — это предлог: после частицы не должно идти «the …» */
+          if(/^(the|a|an|my|your|his|her|their|our)$/.test(t[k+1]||''))continue;
+          var w=null;Array.from(forms).some(function(v){return (M.get(v)||[]).some(function(c){if(c[0].length===2&&c[0][1]===p){w=c[1];return true}return false})});
+          if(w){res.at[start+j]=w;res.skip[start+k]=1;break}}}});
+    return res}
+  function separable(text){var res={at:{},skip:{}},i=0;if(en)return phrasal(text);
+    text.replace(/[’ʼ]/g,"'").split(/[.,;:!?…\n()"„“]|(?=\s(?:und|aber|oder|denn)\s)|(?<=\s(?:an|auf|aus|ab|ein|vor|mit|um|zu))(?=\s(?:zu|als|wie)\s)/).forEach(function(part){
       var t=part.match(/\p{L}+(?:['-]\p{L}+)*/gu)||[],start=i;i+=t.length;
       var p=t.length>1&&t[t.length-1].toLowerCase();if(!p||!SEP.test(p))return;
       for(var j=0;j<t.length-1;j++){
         if(j&&/^\p{Lu}/u.test(t[j]))continue; /* существительное глаголом не бывает */
-        var f=t[j].toLowerCase(),M=map().one,c=[],v=verbForms().get(f);
+        var f=t[j].toLowerCase();if(/^(ich|du|er|sie|es|wir|ihr|der|die|das|den|dem|ein|eine|einen|von|zu|in|an|mit)$/.test(f))continue;
+        var M=map().one,c=[],v=verbForms().get(f);
         if(v)c.push(norm(v.de.split(',')[0]));
         c=c.concat(Array.from(window.SF_LEMMAS(f,lang)),[f]);
         var st=f.replace(/(test|tet|ten|te|st|t|e)$/,'');[st,st.replace(/ä/,'a').replace(/ö/,'o'),st.replace(/ie/,'e').replace(/i/,'e')].forEach(function(x){c.push(x+'en',x+'n')});
-        var w=null;c.some(function(x){var y=M.get(p+x);if(y&&/^(sich )?[a-zäöü]/.test(y.de))return w=y});
+        var w=null;c.some(function(x){var y=M.get(p+x);if(y&&/n$/.test(x)&&/^(sich )?([a-zäöü]+n\b|jemanden |etwas )/.test(y.de))return w=y});
         if(w){res.at[start+j]=w;res.skip[start+t.length-1]=1;break}}});
     return res}
   function analyse(text,out){
     var M=map(),tokens=(text.toLowerCase().replace(/[’ʼ]/g,"'").match(/\p{L}+(?:['-]\p{L}+)*/gu)||[]);
-    var found=new Set(),miss=[],seen={};
+    var found=new Set(),miss=[],seen={},fixed=[];
     /* выражения ищем и по начальным формам: «given up» → give up */
     var forms=tokens.map(function(t){var f=window.SF_LEMMAS(t,lang);f.add(t);return f}),ph=new Set();
     forms.forEach(function(f,i){f.forEach(function(first){(M.many.get(first)||[]).forEach(function(c){
       if(c[0].every(function(part,j){return forms[i+j]&&forms[i+j].has(part)}))ph.add(c[1])})})});
-    var phrases=Array.from(ph),sp=separable(text),VFm=verbForms();
+    var phrases=Array.from(ph),sp=separable(text),VFm=verbForms(),raw=(text.match(/\p{L}+(?:['-]\p{L}+)*/gu)||[]);
     tokens.forEach(function(tok,ti){if(sp.at[ti]){found.add(sp.at[ti]);return}
       if(sp.skip[ti]||seen[tok]||(STOP[tok]&&!VFm.has(tok))||tok.length<2)return;seen[tok]=1;
       var w=M.one.get(tok)||VFm.get(tok)||(!en&&tok.indexOf('ss')>=0&&M.one.get(tok.replace(/ss/g,'ß')));
@@ -103,7 +145,12 @@
         /* из начальных форм берём самую короткую: gingen → gehen, а не ausgehen */
         if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
         if(!w&&STOP[base])return;
+        if(!w&&!en)w=umlautPlural(base);
+        if(!w&&!en){var tp=typo(base);if(tp){w=tp.w;fixed.push(tok+' → '+tp.as)}}
         if(!w&&!en)w=guess(base)}
+      /* слово только с маленькой буквы — не существительное: «sein» это не «das Sein» */
+      if(w&&!en&&/^(der|die|das) /.test(w.de)&&raw.indexOf(tok.charAt(0).toUpperCase()+tok.slice(1))<0&&raw.indexOf(tok)>=0){var v_=VFm.get(tok);w=v_||null;if(!w)return}
+      if(!en&&/ge/.test(tok)){var p_=participle(tok);if(p_&&p_!==w)found.add(p_)}
       if(w)found.add(w);else miss.push(tok)});
     var words=Array.from(found),old=words.filter(function(w){return window.RV&&window.RV.known(en?w.en:w.de)});
     words=words.filter(function(w){return old.indexOf(w)<0});
@@ -113,6 +160,7 @@
     if(phrases.length)h+='<div class="sh">Выражения · '+phrases.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+phrases.map(word).join('')+'</div>';
     if(words.length)h+='<div class="sh">Слова из текста · '+words.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+words.map(word).join('')+'</div>';
     out.innerHTML=h;
+    if(fixed.length){var fx=el('p','m','✏️ Исправила написание: '+fixed.join(', '));out.insertBefore(fx,out.firstChild)}
     if(old.length){var more_=btn('👀 Показать знакомые слова ('+old.length+')',function(e){e.stopPropagation();more_.insertAdjacentHTML('afterend','<div class="glass-card" style="padding:.4rem 1.1rem">'+old.map(word).join('')+'</div>');more_.remove()},list);out.appendChild(more_)}
     var keys=phrases.concat(words).map(function(w){return en?w.en:w.de});
     if(keys.length){var all_=btn('📂 Всё в папку ('+keys.length+')',function(e){e.stopPropagation();window.FOLDERS.pick(all_,keys)},list);out.insertBefore(all_,out.firstChild)}
@@ -125,6 +173,7 @@
   var card=el('div','rd-card');card.hidden=true;document.body.appendChild(card);
   function lookup(tok){var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base)||verbForms().get(tok)||(!en&&M.one.get(tok.replace(/ss/g,'ß')));
     if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
+    if(!w&&!en)w=umlautPlural(base)||(typo(base)||{}).w;
     if(!w&&!en)w=guess(base);
     return w}
   function meaning(w){return (typeof TR==='function'?TR(w):w.ru)||''}
@@ -132,6 +181,7 @@
   function show(span,tok,phrases,verb){close();span.classList.add('cur');card.textContent='';card.hidden=false;
     var x=el('button','rd-x','✕');x.title='Закрыть';x.setAttribute('aria-label','Закрыть');x.onclick=close;card.appendChild(x);
     var found=phrases.slice(),w=verb||lookup(tok);if(w&&found.indexOf(w)<0)found.push(w);
+    var p_=!en&&!verb&&/ge/.test(tok)&&participle(tok);if(p_&&found.indexOf(p_)<0)found.push(p_);
     found.forEach(function(o){var k=en?o.en:o.de,row_=el('div','rd-e'),h=el('div');h.appendChild(el('b','',k));h.appendChild(document.createTextNode(' — '+meaning(o)));row_.appendChild(h);
       if(o.ex&&o.ex!=='—')row_.appendChild(el('div','m',o.ex));
       var put=el('button','dx-b','📂 В папку');put.onclick=function(e){e.stopPropagation();window.FOLDERS.pick(put,[k])};row_.appendChild(put);card.appendChild(row_)});

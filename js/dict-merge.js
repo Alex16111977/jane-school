@@ -6,6 +6,11 @@
   var by={},moved={},L=window.LEVELS||{},F=window.DF=window.DF||{},ORDER={A1:1,A2:2,B1:3,B2:4,C1:5,C2:6};
   W.forEach(function(w){if(w.de.indexOf(',')<0)by[w.de]=w});
   function join(a,b){var seen={},out=[];[a,b].forEach(function(s){String(s||'').split(/\s*[,;]\s*/).forEach(function(x){var k=x.toLowerCase();if(x&&!seen[k]){seen[k]=1;out.push(x)}})});return out.join(', ')}
+  /* «die Hose, -n» → «die Hosen», «der Sohn, ¨e» → «die Söhne» */
+  function plural(base,tail){var m=tail.match(/^([-¨⸚–]+)(.*)$/);if(!m||!/^(der|die|das) [^ ]+$/.test(base))return;
+    var n=base.replace(/^\S+ /,'');
+    if(/[¨⸚]/.test(m[1]))n=n.replace(/(au|a|o|u)(?=[^aouäöü]*(e[rln]?)?$)/i,function(v){return {au:'äu',a:'ä',o:'ö',u:'ü',Au:'Äu',A:'Ä',O:'Ö',U:'Ü'}[v]||v});
+    F[base]='die '+n+m[2]}
   var keep=W.filter(function(w){
     var m=w.de.match(/^([^,]+), (.+)$/);if(!m)return true;
     var base=m[1],tail=m[2],t=by[base];if(!t)return true;
@@ -17,6 +22,7 @@
     if(w.en&&t.en!==w.en)t.en=join(t.en,w.en);
     if((!t.ex||t.ex==='—')&&w.ex)t.ex=w.ex;
     if(verb&&!F[base])F[base]=tail.replace(', ',' · ');
+    if(noun&&!F[base])plural(base,tail);
     var a=L[w.de],b=L[base];if(a&&(!b||ORDER[a]<ORDER[b]))L[base]=a;
     moved[w.de]=base;return false});
   /* пометка в скобках только про грамматику: «widersprechen (+D)», «die Unterlagen (Pl.)», «(das) Asien» — то же слово.
@@ -38,5 +44,6 @@
   if(f){Object.keys(f).forEach(function(n){var seen={};var a=f[n].map(function(k){if(moved[k]){changed=true;return moved[k]}return k}).filter(function(k){return seen[k]?false:seen[k]=1});f[n]=a});if(changed)write('de_folders',f)}
   var r=read('review_de');changed=false;
   if(r){Object.keys(r).forEach(function(k){var t=moved[k];if(!t)return;if(!r[t]||r[k].l>r[t].l)r[t]=r[k];delete r[k];changed=true});if(changed)write('review_de',r)}
+  keep.forEach(function(w){if(!F[w.de]&&/^das [A-ZÄÖÜ]\S*(chen|lein)$/.test(w.de))F[w.de]='die '+w.de.slice(4)});
   window.DMERGED=moved;
 })();

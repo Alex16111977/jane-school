@@ -63,7 +63,7 @@
     draw_();document.body.appendChild(pop);
     var r=anchor.getBoundingClientRect();pop.style.top=(r.bottom+window.scrollY+4)+'px';pop.style.left=Math.max(8,Math.min(r.left+window.scrollX,window.innerWidth-pop.offsetWidth-8))+'px'}
   var SET=[];
-  window.FOLDERS={pick:openPop,train:function(keys){SET=keys;quiz('x')}};
+  window.FOLDERS={pick:openPop,train:function(keys){SET=keys;quiz('x')},others:function(w){return others(w)}};
   document.addEventListener('rv-good',function(e){var E='❗ Мои ошибки',k=e.detail;if(F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}});
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.fd');
     if(b){e.preventDefault();e.stopPropagation();remember(b,b.dataset.k);openPop(b,[b.dataset.k]);return}
@@ -117,14 +117,15 @@
     return hit===parts.length?s:null}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   /* тип слова: артикль (род) / to / глагол, выражение */
-  function kind(w){var s=id(w),m=s.match(/^(to|der|die|das|sich) /);if(!en){var h=s.split(',')[0];if(/^(sich )?[a-zäöü]+(en|ern|eln|tun)$/.test(h))return 'V'} /* к глаголу — только глаголы */
+  var SMALL=/^(statt|anstatt|seit|während|wegen|trotz|ab|an|auf|aus|außer|bei|bis|durch|für|gegen|gegenüber|hinter|in|mit|nach|neben|ohne|über|um|unter|von|vor|zu|zwischen|weil|denn|da|obwohl|wenn|als|bevor|nachdem|sobald|solange|damit|dass|ob|falls|indem|sondern|aber|oder|doch|jedoch|deshalb|trotzdem|außerdem|sonst|also|dann|daher|zwar)$/;
+  function kind(w){var s=id(w),m=s.match(/^(to|der|die|das|sich) /);if(!en&&SMALL.test(s))return 'P';if(!en){var h=s.split(',')[0];if(/^(sich )?[a-zäöü]+(en|ern|eln|tun)$/.test(h))return 'V'} /* к глаголу — только глаголы */
     return (m?m[1]:/^[A-ZÄÖÜ]/.test(s)?'N':'x')+(bare(s).indexOf(' ')>0?'+':'')}
   /* похожие варианты: тот же тип и тема, близкие по длине и буквам; синонимы не берём */
   function meanings(w){return tr(w).toLowerCase().split(/\s*[,;\/()]\s*/).filter(Boolean)}
   function bigrams(s){var o={};for(var i=0;i<s.length-1;i++)o[s.slice(i,i+2)]=1;return o}
   function others(w){var k=kind(w),b=bare(id(w)),m=meanings(w),B=bigrams(b);
     function fits(o){return phrase(o)&&kind(o)===k&&bare(id(o))!==b&&!meanings(o).some(function(x){return m.indexOf(x)>=0})}
-    var a=W.filter(function(o){return o.g===w.g&&fits(o)});
+    var a=W.filter(function(o){return (k==='P'||o.g===w.g)&&fits(o)});
     if(a.length<8)a=W.filter(fits);
     if(a.length<3)a=W.filter(function(o){return bare(id(o))!==b});
     var near=a.map(function(o){var x=bare(id(o)),n=0;for(var g in bigrams(x))if(B[g])n++;
@@ -217,16 +218,22 @@
       btn(m[1],function(){MODE=m[0];try{localStorage.setItem('quiz_mode',MODE)}catch(e){}quiz(src)},seg,'dx-b'+(MODE===m[0]?' cur':''))});
     list.appendChild(box);
     var pool=shuffle(source().slice()),i=0,ok=0,all=0,failed={};
+    var mine={};Object.keys(F).forEach(function(n){F[n].forEach(function(k){mine[k]=1})});
+    try{Object.keys(JSON.parse(localStorage.getItem('review_'+lang))||{}).forEach(function(k){mine[k]=1})}catch(e){}
+    pool=pool.filter(function(w){return mine[id(w)]}).concat(pool.filter(function(w){return !mine[id(w)]}));
     var bar;function score(){cnt.textContent=(MODE==='match'?'Найди пары':MODE==='build'?'Собери предложение':'Вставь слово')+' · верно '+ok+' из '+all;if(bar)bar.style.width=(all?ok/all*100:0)+'%'}
     function record(w,right){all++;var k=id(w),E='❗ Мои ошибки';if(right)ok++;score();
-      if(!right){pool.push(w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
+      if(!right){if(MODE==='match')pool.push(w);else pool.splice(Math.min(i+3,pool.length),0,w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
       /* из ошибок слово уходит, когда в новой тренировке отвечено верно с первого раза */
       else if(!failed[k]&&F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}}
     function finished(){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
       if(all)btn('🔁 Ещё раз',function(){quiz(src)},box)}
     /* ── найди пары: 6 слов слева, переводы справа вперемешку ── */
     function match(){var round=[],later=[],used={},w;
-      while(i<pool.length&&round.length<6){w=pool[i++];var t=tr(w),k='w'+id(w),m='t'+t.toLowerCase();
+      var lead=pool[i],sort_=function(x){return x.g+(bare(id(x)).indexOf(' ')>0?'+':'')};
+      if(lead){var key=sort_(lead),rest=pool.slice(i),same=rest.filter(function(x){return sort_(x)===key});
+        if(same.length>=4)pool.splice.apply(pool,[i,rest.length].concat(same,rest.filter(function(x){return sort_(x)!==key})))}
+      while(i<pool.length&&round.length<6){if(round.length>=4&&sort_(pool[i])!==sort_(round[0]))break;w=pool[i++];var t=tr(w),k='w'+id(w),m='t'+t.toLowerCase();
         if(!t||t==='—')continue;if(used[k]||used[m]){later.push(w);continue}used[k]=used[m]=1;round.push(w)}
       [].push.apply(pool,later);
       if(!round.length)return finished();
@@ -245,11 +252,19 @@
       shuffle(round.slice()).forEach(function(o){cell(L,o,id(o),'l')});
       shuffle(round.slice()).forEach(function(o){cell(R,o,tr(o),'r')});
       box.appendChild(acts)}
+    var part={},n_=0;
+    function portion(){box.appendChild(el('p','gp-t','Готово! Порция из '+n_+' слов пройдена 🎉'));
+      var ws=Object.keys(part),bad=ws.filter(function(x){return failed[x]}),good=ws.filter(function(x){return !failed[x]});
+      if(good.length)box.appendChild(el('p','','✅ Сразу верно: '+good.join(', ')));
+      if(bad.length)box.appendChild(el('p','','🔁 Были ошибки (повтори завтра): '+bad.join(', ')));
+      btn('Следующая порция →',function(){part={};n_=0;next()},box,'dx-b go').focus()}
     function next(){clearTimeout(timer);box.textContent='';var w,s,g;
       if(MODE==='match')return match();
+      if(n_>=7&&i<pool.length&&!part[id(pool[i])])return portion();
       /* в папке тренируются все слова: без пропуска в примере спрашиваем по переводу */
       while(i<pool.length){w=pool[i++];if(MODE==='build'){g=null;s=parts(w)}else g=s=gap(w);if(!s&&folder&&MODE!=='build'&&tr(w))s='Как это сказать: «'+tr(w)+'»?';if(s)break}
       if(!s)return finished();
+      if(!part[id(w)]){part[id(w)]=1;n_++}
       var pb=el('div','gp-bar');bar=el('i');pb.appendChild(bar);pb.title='Доля верных ответов';box.appendChild(pb);
       var q=el('div','gp-s');if(MODE!=='build')sentence(q,s);box.appendChild(q);
       var hint,done=false,acts=el('div','gp-a');
@@ -264,6 +279,7 @@
         btn('Дальше →',next,acts,'dx-b go').focus()}
       if(MODE==='build'){
         q.textContent='Расставь слова по порядку';q.className='gp-t';
+        box.appendChild(el('div','m gp-m','Слово: '+id(w)+' — '+tr(w)));
         var line_=el('div','gp-line'),bank=el('div','gp-bank'),placed=[];
         hint=btn('💡 Подсказка',function(){hint.textContent=id(w)+' — '+tr(w)+' · начинается с «'+s.words[0]+'»'},box,'gp-h');
         var tb=btn('🌐 Перевод фразы',function(){var to=en?'ru':'ru';
@@ -300,7 +316,7 @@
         hint=btn('💡 Подсказка',function(){hint.textContent=id(w).split(', ')[0]+' — начинается на «'+id(w).replace(/^(to|der|die|das|sich) /,'')[0]+'»'},box,'gp-h');
         var o=el('div','gp-o');box.appendChild(o);
         shuffle([w].concat(others(w))).forEach(function(c){var b=btn(id(c),function(){if(done)return;var right=c===w;
-            b.classList.add(right?'ok':'no');[].forEach.call(o.children,function(x){if(x.dataset.r)x.classList.add('ok')});answered(right)},o);
+            b.classList.add(right?'ok':'no');[].forEach.call(o.children,function(x){if(x.dataset.r)x.classList.add('ok')});answered(right,right?'':'Ты выбрала «'+id(c)+'» — это «'+tr(c)+'». А «'+id(w)+'» — это «'+tr(w)+'».')},o);
           if(c===w)b.dataset.r=1})}}
     score();next()}
 

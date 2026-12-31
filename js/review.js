@@ -6,7 +6,7 @@ window.Review=function(o){
   try{mix=localStorage.getItem(LS+'_mix')!=='0'}catch(e){}
   function clean(s){return String(s).toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[.!?,]/g,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das|sich) /,'')}
   function judge(value,word_){
-    if(o.lang!=='de')return {ok:clean(value)===clean(word_)};
+    if(o.lang!=='de'){var m_=clean(value);return {ok:[word_].concat(String(word_).split(' / ')).some(function(x){return clean(x)===m_})}}
     var norm=function(s){return String(s).toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/[.!?]/g,' ').replace(/\s+/g,' ').trim().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/^sich /,'')};
     var art=/^(der\/die|der|die|das) /,full=norm(word_),head=norm(String(word_).split(', ')[0]),mine=norm(value);
     if(mine===full||mine===head)return {ok:true};
@@ -56,6 +56,7 @@ window.Review=function(o){
         /* похожие: та же тема и тот же артикль / to, иначе ответ угадывается */
         var kind=function(x){var m=o.key(x).match(/^(to|der|die|das|sich) /);return (m?m[1]:'')+(o.key(x).replace(/^(to|der|die|das|sich) /,'').indexOf(' ')>0?'+':'')};
         var me=word(cur),near=pool.filter(function(x){return x.g===me.g&&kind(x)===kind(me)});if(near.length>20)pool=near;
+        if(window.FOLDERS&&window.FOLDERS.others)window.FOLDERS.others(me).forEach(function(x){var t=side(o.key(x));if(t&&a_.indexOf(t)<0&&a_.length<4)a_.push(t)});
         for(var n=0;n<200&&a_.length<4;n++){var y=o.view(pool[Math.random()*pool.length|0]),t=rev?y.word:y.tr;if(t&&a_.indexOf(t)<0)a_.push(t)}
         a_.sort(function(){return Math.random()-.5});opts={k:cur,a:a_,right:right}}
       return h+'<div class="ans rv-o">'+opts.a.map(function(x){return '<button type="button" class="rvb" data-a="pick"'+(x===opts.right?' data-ok="1"':'')+'>'+esc(x)+'</button>'}).join('')+'</div></div>'}
@@ -82,7 +83,8 @@ window.Review=function(o){
     if(a==='dir'){rev=!rev;open=false;try{localStorage.setItem(LS+'_dir',rev?'1':'0')}catch(x){}}
     else if(a==='show'){open=true;if(b.textContent==='Не помню')note='🤷 Ничего, повторим ещё'}
     else if(a==='mix'){mix=!mix;open=false;note='';try{localStorage.setItem(LS+'_mix',mix?'1':'0')}catch(x){}}
-    else if(a==='pick'){open=true;note=b.getAttribute('data-ok')?'✅ Верно':'❌ Неверно. Ты выбрала: '+esc(b.textContent)}
+    else if(a==='pick'){open=true;var w_=b.getAttribute('data-ok')?null:o.words().filter(function(x){var y=o.view(x);return (rev?y.word:y.tr)===b.textContent})[0];
+      note=b.getAttribute('data-ok')?'✅ Верно':'❌ Неверно. Ты выбрала: '+esc(b.textContent)+(w_?' ('+esc(rev?o.view(w_).tr:o.view(w_).word)+')':'')}
     else if(a==='check'){var i_=o.list.querySelector('.rv-in'),mine=i_.value.trim();if(!mine)return;open=true;var r=judge(mine,o.view(word(cur)).word);note=r.ok?'✅ Верно':'❌ '+(r.why||'Неверно.')+' Ты написала: '+esc(mine)}
     else if(S[cur]){
       if(a==='del'){var was=cur,old_=S[cur];delete S[cur];if(window.toast)window.toast('Убрала из списка: '+was,function(){S[was]=old_;save();badge();o.redraw()})}
