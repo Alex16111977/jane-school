@@ -27,9 +27,9 @@
   var saved='';
   btn('📋 Разобрать текст',function(){
     list.textContent='';cnt.textContent='';
-    var t=el('textarea','dx-t');t.placeholder='Вставь сюда текст песни, статьи или сообщения…';try{t.value=saved||localStorage.getItem(lang+'_read')||''}catch(e){t.value=saved}list.appendChild(t);
+    var t=el('textarea','dx-t');t.placeholder=en?'Вставь текст: английский, украинский или русский…':'Вставь текст: немецкий или украинский…';try{t.value=saved||localStorage.getItem(lang+'_read')||''}catch(e){t.value=saved}list.appendChild(t);
     var out=el('div'),text_=el('div');
-    var run=btn('🔍 Разобрать',function(){saved=t.value;if(t.value.trim()){fold(true)}try{localStorage.setItem(lang+'_read',t.value)}catch(e){}readable(t.value,text_);analyse(t.value,out)},list);
+    var run=btn('🔍 Разобрать',function(){saved=t.value;if(t.value.trim()){fold(true)}try{localStorage.setItem(lang+'_read',t.value)}catch(e){}if(window.REVERSE&&window.REVERSE.is(t.value)){close();text_.textContent='';window.REVERSE.run(t.value,out,cnt);return}readable(t.value,text_);analyse(t.value,out)},list);
     /* после разбора поле прячется, чтобы текст не стоял на странице дважды */
     var edit=btn('✏️ Изменить текст',function(){fold(false);text_.textContent='';out.textContent='';cnt.textContent='';close();t.focus()},list);
     function fold(on){t.hidden=run.hidden=on;edit.hidden=!on}fold(false);

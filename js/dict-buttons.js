@@ -73,12 +73,11 @@
   function count(){var n=document.querySelectorAll('#list .wd .fd').length,t=(tabs.querySelector('button.on')||{}).dataset;t=t&&t.t;
     var label='🧩 Тренировать эти слова'+(n&&t!=='f'&&t!=='v'?' · '+n:'');if(tr.textContent!==label)tr.textContent=label}
   new MutationObserver(count).observe(list,{childList:true,subtree:true});count();
-  /* 3. в «Случайных» до трёх слов из десяти — те, что учатся или были с ошибкой */
+  /* 3. в «Случайных» нет слов из папок и повторения: их учат в «Моё» */
   var pickNew=window.pickNew,L=window.EW?'en':'de';
-  window.pickNew=function(pool,n,lang,key){var r={},f={};try{r=JSON.parse(localStorage.getItem('review_'+L))||{};f=JSON.parse(localStorage.getItem(L+'_folders'))||{}}catch(e){}
-    var hard={};Object.keys(r).forEach(function(k){if(!(r[k].l>1))hard[k]=1});(f['❗ Мои ошибки']||[]).forEach(function(k){hard[k]=1});
-    var mine=LV.words().filter(function(w){return hard[key(w)]}).sort(function(){return Math.random()-.5}).slice(0,3);
-    var rest=pickNew(pool,n-mine.length,lang,key).filter(function(w){return mine.indexOf(w)<0});
-    return mine.concat(rest).sort(function(){return Math.random()-.5})};
+  window.pickNew=function(pool,n,lang,key){var mine={};
+    try{Object.keys(JSON.parse(localStorage.getItem('review_'+L))||{}).forEach(function(k){mine[k]=1});
+      var f=JSON.parse(localStorage.getItem(L+'_folders'))||{};Object.keys(f).forEach(function(x){f[x].forEach(function(k){mine[k]=1})})}catch(e){}
+    return pickNew(pool.filter(function(w){return !mine[key(w)]}),n,lang,key)};
   if((tabs.querySelector('button.on')||{}).dataset&&tabs.querySelector('button.on').dataset.t==='r')window.draw();
 })();

@@ -19,22 +19,47 @@
         else if(a&&b&&a.l>b.l)cur[n]=a}); /* где выучено лучше, то и остаётся */
       localStorage.setItem(k,JSON.stringify(cur))});
     return count(d)}
-  var st=el('style');st.textContent='.sy{max-width:640px;margin:0 auto;padding:1.1rem 1.2rem}.sy textarea{width:100%;box-sizing:border-box;height:6rem;margin:.5rem 0;padding:.7rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(15,15,30,.8);color:#fff;font:inherit;font-size:.8rem}.sy button{padding:.65rem 1.1rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(121,184,255,.16);color:#fff;font:inherit;cursor:pointer}';
+  var st=el('style');st.textContent='.sy{max-width:640px;margin:0 auto;padding:1.1rem 1.2rem}.sy textarea{width:100%;box-sizing:border-box;height:6rem;margin:.5rem 0;padding:.7rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(15,15,30,.8);color:#fff;font:inherit;font-size:.8rem}.sy details{margin:.4rem 0;padding:.5rem .7rem;border-radius:12px;background:rgba(255,255,255,.05)}.sy summary{cursor:pointer}.sy-w{display:block;padding:.25rem 0 .25rem 1.4rem}.sy input[type=checkbox]{width:1.05rem;height:1.05rem;vertical-align:middle}.sy button:disabled{opacity:.45}.sy button{margin:.3rem .3rem .3rem 0;padding:.65rem 1.1rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(121,184,255,.16);color:#fff;font:inherit;cursor:pointer}';
   document.head.appendChild(st);
+  /* что можно перенести: папки и повторение обоих словарей */
+  function sources(){var r=[];[window.EW?'en':'de'].forEach(function(l){var f=read(l+'_folders')||{};
+      Object.keys(f).forEach(function(n){if(f[n].length)r.push({k:l+'_folders',name:n,title:'📂 '+n,words:f[n],lang:l})});
+      var rv=Object.keys(read('review_'+l)||{});if(rv.length)r.push({k:'review_'+l,title:'🔁 На повторении',words:rv,lang:l})});
+    return r}
   function screen(){
     list.textContent='';cnt.textContent='Перенести мои слова на другое устройство';
     var card=el('div','sy glass-card');list.appendChild(card);
-    var n=count(JSON.parse(code().slice(MARK.length)));
-    card.appendChild(el('b','','1. На этом устройстве: забери свои слова'));
-    card.appendChild(el('p','m','Слов в папках и на повторении: '+n+'. Скопируй и отправь себе (в заметки или мессенджер).'));
-    var out=el('textarea');out.readOnly=true;out.value=code();out.onclick=function(){out.select()};
-    var c=el('button','dx-b','📋 Скопировать мои слова');c.onclick=function(){window.CP.copy(out.value,function(){c.textContent='✓ Скопировано'})};
-    card.appendChild(c);card.appendChild(out);
-    card.appendChild(el('b','','2. На другом устройстве: вставь сюда'));
-    var inp=el('textarea');inp.placeholder='Вставь сюда то, что скопировала…';
+    card.appendChild(el('b','','1. Отметь, что перенести'));
+    var src=sources(),all=[],out=el('textarea'),info=el('p','m');
+    if(!src.length)card.appendChild(el('p','m','Пока нет ни папок со словами, ни слов на повторении.'));
+    src.forEach(function(g){var d=el('details'),sum=el('summary'),top=el('input');top.type='checkbox';g.boxes=[];
+      sum.appendChild(top);sum.appendChild(document.createTextNode(' '+g.title+' · '+g.words.length));d.appendChild(sum);
+      g.words.forEach(function(w){var lab=el('label','sy-w'),c=el('input');c.type='checkbox';c.value=w;c.onchange=function(){sync(g);update()};
+        lab.appendChild(c);lab.appendChild(document.createTextNode(' '+w));d.appendChild(lab);g.boxes.push(c);all.push(c)});
+      g.top=top;top.onclick=function(e){e.stopPropagation()};
+      top.onchange=function(){g.boxes.forEach(function(c){c.checked=top.checked});top.indeterminate=false;update()};
+      card.appendChild(d)});
+    function sync(g){var n=g.boxes.filter(function(c){return c.checked}).length;g.top.checked=n===g.boxes.length;g.top.indeterminate=n>0&&n<g.boxes.length}
+    function picked(){return src.map(function(g){return {g:g,w:g.boxes.filter(function(c){return c.checked}).map(function(c){return c.value})}}).filter(function(x){return x.w.length})}
+    function code(){var d={};picked().forEach(function(x){var k=x.g.k,cur=d[k]=d[k]||{};
+        if(x.g.name!==undefined)cur[x.g.name]=x.w;else{var rv=read(k)||{};x.w.forEach(function(w){cur[w]=rv[w]})}
+        var ak=x.g.lang+'_assoc',as=read(ak)||{};x.w.forEach(function(w){if(as[w])(d[ak]=d[ak]||{})[w]=as[w]})});
+      return MARK+JSON.stringify(d)}
+    function words(){var seen={},r=[];picked().forEach(function(x){x.w.forEach(function(w){if(!seen[w]){seen[w]=1;r.push(w)}})});return r}
+    function update(){var n=words().length;info.textContent='Выбрано слов: '+n;out.value=n?code():'';c1.textContent=T1;c2.textContent=T2;c1.disabled=c2.disabled=!n}
+    var T1='📲 Скопировать для другого устройства',T2='📝 Скопировать только слова (списком)';
+    var c1=el('button','dx-b',T1),c2=el('button','dx-b',T2);
+    function copy(btn,text){window.CP.copy(text,function(){btn.textContent='✓ Скопировано'})}
+    c1.onclick=function(){copy(c1,code())};c2.onclick=function(){copy(c2,words().join('\n'))};
+    var every=el('button','dx-b','☑️ Отметить всё');every.onclick=function(){var on=!all.every(function(c){return c.checked});all.forEach(function(c){c.checked=on});src.forEach(sync);update()};
+    card.appendChild(every);card.appendChild(info);card.appendChild(c1);card.appendChild(c2);
+    card.appendChild(el('p','m','Первая кнопка копирует служебный код: его вставляют в поле ниже на телефоне или другом компьютере. Вторая копирует обычный список слов, для заметок.'));
+    out.readOnly=true;out.hidden=true;card.appendChild(out);update();
+    card.appendChild(el('b','','2. На другом устройстве: вставь код сюда'));
+    var inp=el('textarea');inp.placeholder='Вставь сюда скопированный код…';
     var add=el('button','dx-b','📥 Добавить слова'),msg=el('p','m','Слова добавятся к тем, что уже есть. Ничего не удалится.');
     add.onclick=function(){try{var k=merge(inp.value);msg.textContent='✅ Добавлено слов: '+k+'. Обновляю страницу…';setTimeout(function(){location.reload()},1500)}
-      catch(e){msg.textContent='❌ Это не похоже на скопированные слова. Скопируй ещё раз целиком: начинается с NEOSTUDY1.'}};
+      catch(e){msg.textContent='❌ Это не похоже на скопированный код. Скопируй первой кнопкой и вставь целиком: он начинается с NEOSTUDY1.'}};
     card.appendChild(inp);card.appendChild(add);card.appendChild(msg)}
   var b=el('button','rvb','🔄 Перенести на другое устройство');b.onclick=screen;my.appendChild(b);
 })();

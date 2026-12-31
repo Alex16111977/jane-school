@@ -220,7 +220,8 @@
     var pool=shuffle(source().slice()),i=0,ok=0,all=0,failed={};
     var mine={};Object.keys(F).forEach(function(n){F[n].forEach(function(k){mine[k]=1})});
     try{Object.keys(JSON.parse(localStorage.getItem('review_'+lang))||{}).forEach(function(k){mine[k]=1})}catch(e){}
-    pool=pool.filter(function(w){return mine[id(w)]}).concat(pool.filter(function(w){return !mine[id(w)]}));
+    /* слова из папок и повторения тренируются только из своей папки, в общей тренировке их нет */
+    if(!folder)pool=pool.filter(function(w){return !mine[id(w)]});
     var bar;function score(){cnt.textContent=(MODE==='match'?'Найди пары':MODE==='build'?'Собери предложение':'Вставь слово')+' · верно '+ok+' из '+all;if(bar)bar.style.width=(all?ok/all*100:0)+'%'}
     function record(w,right){all++;var k=id(w),E='❗ Мои ошибки';if(right)ok++;score();
       if(!right){if(MODE==='match')pool.push(w);else pool.splice(Math.min(i+3,pool.length),0,w);failed[k]=1;if(!F[E]){F[E]=[];opt(gf,'f:'+E,'📂 '+E)}if(F[E].indexOf(k)<0)F[E].push(k);save();marks()}
