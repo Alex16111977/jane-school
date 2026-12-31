@@ -69,7 +69,7 @@
     if(anchor.closest&&anchor.closest('.rd-card')){pop.style.position='fixed';pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-pop.offsetWidth-8))+'px';pop.style.top=y+'px'}
     else pop.style.top=(y+window.scrollY)+'px'}
   var SET=[];
-  window.FOLDERS={pick:openPop,train:function(keys){SET=keys;quiz('x')},others:function(w){return others(w)}};
+  window.FOLDERS={pick:openPop,train:function(keys){AFTER=null;SET=keys;quiz('x')},others:function(w){return others(w)}};
   document.addEventListener('rv-good',function(e){var E='❗ Мои ошибки',k=e.detail;if(F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}});
   document.addEventListener('click',function(e){var b=e.target.closest&&e.target.closest('.fd');
     if(b){e.preventDefault();e.stopPropagation();remember(b,b.dataset.k);openPop(b,[b.dataset.k]);return}
@@ -94,6 +94,7 @@
       function title(){var w_=words(n),k_=w_.filter(function(o){return RV.known(id(o))}).length;sum.textContent='📂 '+n+' · '+(w_.length?'знаешь '+k_+' из '+w_.length:'пусто')}
       title();d.style.padding='.3rem 1.1rem';body.appendChild(document.createComment(''));d.appendChild(sum);d.appendChild(body);list.appendChild(d);
       function fill(){if(filled)return;filled=true;var w=words(n);
+        if(w.length)btn('📖 Сначала выучить',function(){learn(n,0)},body);
         if(w.length)btn('🧩 Тренировать',function(){quiz('f:'+n)},body);
         btn('🃏 Учить по расписанию',function(){RV.add(F[n]);anki()},body);
         btn('✏️ Переименовать',function(){var m=(prompt('Новое название',n)||'').trim();if(!m||m===n)return;
@@ -107,6 +108,34 @@
       d.addEventListener('toggle',function(){if(d.open)fill()});
       if(n===open){d.open=true;fill()}});
     btn('+ Новая папка',function(){var n=(prompt('Название папки')||'').trim();if(n&&!F[n]){F[n]=[];save();folders()}},list);}
+
+  /* ── сначала выучить, потом тесты: порция из 5 слов ── */
+  var STEP=5,AFTER=null;
+  function learn(n,from){clearTimeout(timer);AFTER=null;list.textContent='';
+    var all=words(n);if(!all.length)return folders(n);
+    if(from>=all.length)from=0;
+    var part=all.slice(from,from+STEP),i=0,box=el('div','gp glass-card');list.appendChild(box);
+    cnt.textContent='📂 '+n+' · учим слова '+(from+1)+'–'+(from+part.length)+' из '+all.length;
+    function tests(){SET=part.map(id);AFTER={n:n,from:from+STEP,more:from+STEP<all.length};quiz('x')}
+    function card(){box.textContent='';var w=part[i],other=en?w.de:w.en;
+      box.appendChild(el('div','gp-t','Шаг 1: прочитай вслух и запомни · '+(i+1)+' из '+part.length));
+      var h=el('div','gp-s',id(w));h.lang=lang;box.appendChild(h);
+      box.appendChild(el('div','gp-s',tr(w)));
+      if(other&&other!=='—')box.appendChild(el('div','m gp-t',other));
+      var def=en?w.def:(window.DEFS||{})[id(w)];
+      if(def&&def!=='—'){var dp=el('p','','💬 '+def);dp.lang=lang;box.appendChild(dp)}
+      if(w.ex&&w.ex!=='—')box.appendChild(el('p','gp-t','Пример: '+w.ex));
+      var a=el('div','gp-a');box.appendChild(a);
+      if(i)btn('← Назад',function(){i--;card()},a);
+      btn('Дальше →',function(){i++;if(i<part.length)card();else recall()},a,'dx-b go').focus()}
+    /* шаг 2: видно только перевод, слово вспомнить самой и открыть */
+    function recall(){box.textContent='';
+      box.appendChild(el('div','gp-t','Шаг 2: вспомни слово по переводу, потом нажми и проверь себя'));
+      shuffle(part.slice()).forEach(function(w){var shown=false,b=btn(tr(w),function(){shown=!shown;b.textContent=shown?tr(w)+' → '+id(w):tr(w)},box,'gp-p');b.style.width='100%';b.style.margin='.3rem 0'});
+      var a=el('div','gp-a');box.appendChild(a);
+      btn('🔁 Ещё раз карточки',function(){i=0;card()},a);
+      btn('Шаг 3: тесты →',tests,a,'dx-b go')}
+    card();list.scrollIntoView({block:'nearest'})}
 
   /* ── вставь слово ── */
   function bare(s){return s.toLowerCase().replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das|sich) /,'')}
@@ -234,7 +263,10 @@
       /* из ошибок слово уходит, когда в новой тренировке отвечено верно с первого раза */
       else if(!failed[k]&&F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}}
     function finished(){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
-      if(all)btn('🔁 Ещё раз',function(){quiz(src)},box)}
+      if(all)btn('🔁 Ещё раз',function(){quiz(src)},box);
+      var A=src==='x'&&AFTER;
+      if(A){btn('📖 Карточки этих слов',function(){learn(A.n,A.from-STEP)},box);
+        if(A.more)btn('Следующие '+STEP+' слов →',function(){learn(A.n,A.from)},box,'dx-b go')}}
     /* ── найди пары: 6 слов слева, переводы справа вперемешку ── */
     function match(){var round=[],later=[],used={},w;
       var lead=pool[i],sort_=function(x){return x.g+(bare(id(x)).indexOf(' ')>0?'+':'')};
