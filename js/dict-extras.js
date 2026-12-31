@@ -12,7 +12,7 @@
    +'.dx-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:.8rem;z-index:60;display:flex;gap:.4rem;align-items:center;white-space:nowrap;background:#161628;border:1px solid rgba(121,184,255,.4);border-radius:999px;padding:.4rem .8rem;color:#fff}'
    +'.dx-b{display:inline-block;margin:.3rem .2rem;padding:.45rem 1rem;border-radius:999px;border:1px solid rgba(121,184,255,.45);background:rgba(121,184,255,.15);color:#fff;font:inherit;cursor:pointer}'
    +'#list{padding-bottom:5rem}.dx-up{position:fixed;right:1rem;bottom:4.5rem;z-index:60;width:3rem;height:3rem;border-radius:50%;border:1px solid rgba(121,184,255,.4);background:#161628;color:#fff;font-size:1.4rem;cursor:pointer}.dx-bar[hidden],.dx-up[hidden]{display:none}';
-  st.textContent+='.rd{padding:1.1rem 1.2rem;margin:.5rem 0 1rem;white-space:pre-wrap;line-height:2;font-size:1.12rem;color:#fff}.rd-w{cursor:pointer;border-radius:6px;padding:.05rem .1rem}.rd-w:hover{background:rgba(121,184,255,.2)}.rd-w.cur{background:rgba(94,234,212,.3)}'
+  st.textContent+='.rd{padding:1.1rem 1.2rem;margin:.5rem 0 1rem;white-space:pre-wrap;line-height:2;font-size:1.12rem;color:#fff}.rd-w{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:6px;padding:.05rem .1rem}.rd-w:hover{background:rgba(121,184,255,.2)}.rd-w.cur{background:rgba(94,234,212,.3)}'
    +'.rd-card{position:fixed;left:50%;transform:translateX(-50%);bottom:.8rem;z-index:65;width:min(34rem,calc(100% - 1.2rem));max-height:40vh;overflow:auto;box-sizing:border-box;background:#161628;border:1px solid rgba(121,184,255,.45);border-radius:18px;padding:.8rem 1rem;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.55)}.rd-card[hidden]{display:none}.rd-e{margin-bottom:.5rem;padding-right:2rem}.rd-x{position:absolute;right:.6rem;top:.6rem;border:0;background:none;color:rgba(226,232,240,.6);font-size:1.1rem;cursor:pointer}';
   document.head.appendChild(st);
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(tag==='button')e.type='button';return e}
@@ -180,7 +180,9 @@
   function close(){card.hidden=true;var c=document.querySelector('.rd-w.cur');if(c)c.classList.remove('cur')}
   function show(span,tok,phrases,verb){close();span.classList.add('cur');card.textContent='';card.hidden=false;
     var x=el('button','rd-x','✕');x.title='Закрыть';x.setAttribute('aria-label','Закрыть');x.onclick=close;card.appendChild(x);
-    var found=phrases.slice(),w=verb||lookup(tok);if(w&&found.indexOf(w)<0)found.push(w);
+    var found=phrases.slice(),w=verb||lookup(tok);
+    /* «habe» с маленькой буквы — это глагол haben, а не имущество die Habe */
+    var aux={habe:'haben',hast:'haben',habt:'haben'}[tok];if(!en&&!verb&&aux&&span.textContent===tok)w=W.filter(function(x){return x.de.indexOf('haben,')===0||x.de==='haben'})[0]||w;if(w&&found.indexOf(w)<0)found.push(w);
     var p_=!en&&!verb&&/ge/.test(tok)&&participle(tok);if(p_&&found.indexOf(p_)<0)found.push(p_);
     found.forEach(function(o){var k=en?o.en:o.de,row_=el('div','rd-e'),h=el('div');h.appendChild(el('b','',k));h.appendChild(document.createTextNode(' — '+meaning(o)));row_.appendChild(h);
       if(o.ex&&o.ex!=='—')row_.appendChild(el('div','m',o.ex));

@@ -10,8 +10,18 @@
   function count(d){var s={};['de','en'].forEach(function(l){var f=d[l+'_folders']||{};Object.keys(f).forEach(function(n){f[n].forEach(function(w){s[l+w]=1})});Object.keys(d['review_'+l]||{}).forEach(function(w){s[l+w]=1})});return Object.keys(s).length}
   function obj(v){return v&&typeof v==='object'&&!Array.isArray(v)}
   function merge(text){
-    var i=text.indexOf(MARK);if(i<0)throw 0;
-    var d=JSON.parse(text.slice(i+MARK.length).trim());if(!obj(d))throw 0;
+    var d,i=text.indexOf('{');
+    if(i>=0){
+      var body=text.slice(i,text.lastIndexOf('}')+1);
+      try{d=JSON.parse(body)}catch(e){d=JSON.parse(body.replace(/[“”„«»″]/g,'"'))} /* телефон мог заменить кавычки */
+      if(!obj(d)||!KEYS.some(function(k){return obj(d[k])}))throw 0}
+    else{ /* вставлен обычный список слов: те, что есть в словаре, кладём в отдельную папку */
+      var known={};(typeof W==='undefined'?[]:W).forEach(function(w){var k=window.EW?w.en:w.de;known[k.toLowerCase()]=k});
+      /* сначала вся строка (в «sein, war, ist gewesen» есть запятые), иначе делим по запятым */
+      var list_=[],find=function(x){return known[x.trim().toLowerCase()]};
+      text.split(/[\n;]/).forEach(function(line){var one=find(line);(one?[one]:line.split(',').map(find).filter(Boolean)).forEach(function(k){if(list_.indexOf(k)<0)list_.push(k)})});
+      if(!list_.length)throw 0;
+      d={};d[(window.EW?'en':'de')+'_folders']={'перенесённые':list_}}
     KEYS.forEach(function(k){var add=d[k];if(!obj(add))return;var cur=read(k)||{};
       Object.keys(add).forEach(function(n){var a=add[n],b=cur[n];
         if(/_folders$/.test(k)){if(!Array.isArray(a))return;var u=(b||[]).slice();a.forEach(function(w){if(typeof w==='string'&&u.indexOf(w)<0)u.push(w)});cur[n]=u}
@@ -46,20 +56,20 @@
         var ak=x.g.lang+'_assoc',as=read(ak)||{};x.w.forEach(function(w){if(as[w])(d[ak]=d[ak]||{})[w]=as[w]})});
       return MARK+JSON.stringify(d)}
     function words(){var seen={},r=[];picked().forEach(function(x){x.w.forEach(function(w){if(!seen[w]){seen[w]=1;r.push(w)}})});return r}
-    function update(){var n=words().length;info.textContent='Выбрано слов: '+n;out.value=n?code():'';c1.textContent=T1;c2.textContent=T2;c1.disabled=c2.disabled=!n}
+    function update(){var n=words().length;info.textContent='Выбрано слов: '+n;out.hidden=true;if(typeof shown!=='undefined'&&shown)shown.hidden=true;c1.textContent=T1;c2.textContent=T2;c1.disabled=c2.disabled=!n}
     var T1='📲 Скопировать для другого устройства',T2='📝 Скопировать только слова (списком)';
     var c1=el('button','dx-b',T1),c2=el('button','dx-b',T2);
-    function copy(btn,text){window.CP.copy(text,function(){btn.textContent='✓ Скопировано'})}
+    function copy(btn,text){out.value=text;out.hidden=shown.hidden=false;window.CP.copy(text,function(){btn.textContent='✓ Скопировано'})}
     c1.onclick=function(){copy(c1,code())};c2.onclick=function(){copy(c2,words().join('\n'))};
     var every=el('button','dx-b','☑️ Отметить всё');every.onclick=function(){var on=!all.every(function(c){return c.checked});all.forEach(function(c){c.checked=on});src.forEach(sync);update()};
     card.appendChild(every);card.appendChild(info);card.appendChild(c1);card.appendChild(c2);
-    card.appendChild(el('p','m','Первая кнопка копирует служебный код: его вставляют в поле ниже на телефоне или другом компьютере. Вторая копирует обычный список слов, для заметок.'));
-    out.readOnly=true;out.hidden=true;card.appendChild(out);update();
-    card.appendChild(el('b','','2. На другом устройстве: вставь код сюда'));
-    var inp=el('textarea');inp.placeholder='Вставь сюда скопированный код…';
+    card.appendChild(el('p','m','Первая кнопка копирует служебный код: его вставляют в поле ниже на телефоне или другом компьютере. Вторая копирует обычный список слов: его тоже можно вставить ниже, слова попадут в папку «перенесённые».'));
+    out.readOnly=true;out.hidden=true;var shown=el('p','m','Вот что должно было скопироваться. Если вставляется другое, нажми на это поле долго → «Выбрать всё» → «Копировать».');shown.hidden=true;card.appendChild(shown);card.appendChild(out);update();
+    card.appendChild(el('b','','2. На другом устройстве: вставь код или список слов'));
+    var inp=el('textarea');inp.placeholder='Вставь сюда код или список слов…';
     var add=el('button','dx-b','📥 Добавить слова'),msg=el('p','m','Слова добавятся к тем, что уже есть. Ничего не удалится.');
     add.onclick=function(){try{var k=merge(inp.value);msg.textContent='✅ Добавлено слов: '+k+'. Обновляю страницу…';setTimeout(function(){location.reload()},1500)}
-      catch(e){msg.textContent='❌ Это не похоже на скопированный код. Скопируй первой кнопкой и вставь целиком: он начинается с NEOSTUDY1.'}};
+      catch(e){msg.textContent='❌ Это не похоже на скопированный код. Скопируй первой кнопкой и вставь целиком, от NEOSTUDY1 до последней скобки }.'}};
     card.appendChild(inp);card.appendChild(add);card.appendChild(msg)}
   var b=el('button','rvb','🔄 Перенести на другое устройство');b.onclick=screen;my.appendChild(b);
 })();

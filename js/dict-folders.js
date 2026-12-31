@@ -61,7 +61,13 @@
         l.appendChild(c);l.appendChild(document.createTextNode(n));pop.appendChild(l)});
       btn('+ Новая папка',function(){var n=(prompt('Название папки')||'').trim();if(!n)return;if(!F[n])F[n]=[];put(n);save();marks();draw_()},pop)}
     draw_();document.body.appendChild(pop);
-    var r=anchor.getBoundingClientRect();pop.style.top=(r.bottom+window.scrollY+4)+'px';pop.style.left=Math.max(8,Math.min(r.left+window.scrollX,window.innerWidth-pop.offsetWidth-8))+'px'}
+    var r=anchor.getBoundingClientRect(),H=pop.offsetHeight,low=window.innerWidth<700?90:8;
+    pop.style.left=Math.max(8,Math.min(r.left+window.scrollX,window.innerWidth-pop.offsetWidth-8))+'px';
+    pop.style.maxHeight='55vh';pop.style.overflow='auto';
+    var up=r.bottom+4+H>window.innerHeight-low,y=up?Math.max(8,r.top-4-Math.min(H,window.innerHeight*.55)):r.bottom+4;
+    /* в карточке перевода, прикреплённой к экрану, окошко тоже прикреплено и не уезжает при прокрутке */
+    if(anchor.closest&&anchor.closest('.rd-card')){pop.style.position='fixed';pop.style.left=Math.max(8,Math.min(r.left,window.innerWidth-pop.offsetWidth-8))+'px';pop.style.top=y+'px'}
+    else pop.style.top=(y+window.scrollY)+'px'}
   var SET=[];
   window.FOLDERS={pick:openPop,train:function(keys){SET=keys;quiz('x')},others:function(w){return others(w)}};
   document.addEventListener('rv-good',function(e){var E='❗ Мои ошибки',k=e.detail;if(F[E]&&F[E].indexOf(k)>=0){F[E]=F[E].filter(function(x){return x!==k});save();marks()}});

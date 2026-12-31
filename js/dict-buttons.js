@@ -84,5 +84,12 @@
   function variants(k){return String(k).toLowerCase().split(' / ').map(function(v){return v.trim()})}
   window.notMine=function(words){var has=mineKeys();return words.filter(function(w){return !has(window.EW?w.en:w.de)})};
   window.pickNew=function(pool,n,lang,key){var has=mineKeys();return pickNew(pool.filter(function(w){return !has(key(w))}),n,lang,key)};
+  /* сохранила слово в папку → его карточка сразу уходит из «Случайных», «Тем» и «Из видео» */
+  function stamp(){var has=mineKeys();[].forEach.call(list.querySelectorAll('.wd .fd'),function(x){if(!x.dataset.was)x.dataset.was=has(x.dataset.k)?'1':'0'})}
+  new MutationObserver(stamp).observe(list,{childList:true,subtree:true});
+  function sweep(){var t=(tabs.querySelector('button.on')||{}).dataset,box=document.querySelector('input[type=search]');
+    if(!t||!/^[rwv]$/.test(t.t)||(box&&box.value.trim()))return;
+    var has=mineKeys();[].forEach.call(list.querySelectorAll('.wd .fd'),function(x){if(x.dataset.was==='0'&&has(x.dataset.k))x.closest('.wd').remove()})}
+  ['click','change'].forEach(function(ev){document.addEventListener(ev,function(){setTimeout(sweep,60)},true)});
   if((tabs.querySelector('button.on')||{}).dataset&&tabs.querySelector('button.on').dataset.t==='r')window.draw();
 })();
