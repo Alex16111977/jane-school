@@ -62,10 +62,10 @@ function part(file) {
   for (let i = 0; i + 1 < b.length; i += 2) out.writeInt16LE(Math.round(b.readInt16LE(i) * gain), i);
   return ff(['-f', 's16le', '-ar', String(RATE), '-ac', '1', '-i', 'pipe:0', ...MP3, 'pipe:1'], out);
 }
-for (const t of todo) {
+for (const t of todo) try {
   const [de, ua] = LANG.map((l, n) => part(clip(l, t.seg[n])));
   fs.writeFileSync(path.join(OUT, 'de', t.file + '.mp3'), Buffer.concat([de, ua])); done[t.k] = [t.file, de.length, de.length + ua.length];
-}
+} catch (e) { console.log('не получилось:', t.k, String(e.message).slice(0, 80)); }
 const silence = path.join(OUT, 'silence.mp3');
 if (!fs.existsSync(silence)) ff(['-f', 'lavfi', '-i', `anullsrc=r=${RATE}:cl=mono`, '-t', '0.12', ...MP3, silence]);
 /* удаляем только записи, на которые больше не ссылается ни одно слово */

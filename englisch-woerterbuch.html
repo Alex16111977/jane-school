@@ -137,17 +137,17 @@ var LW=LV.words();if(LV.cur()&&(tab==='all'||tab==='w'))cnt.textContent='Уро�
 if(tab==='all'&&LV.cur())return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(LW,word)+'</div>';
 if(tab==='all')return '';
 if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])})}
-if(tab==='w'){window.themeTree(LW,window.EW_GROUPS).forEach(function(t){html+=det(esc(t[0])+' · '+t[2],function(){return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})})}
+if(tab==='w'){window.themeTree((window.notMine||function(a){return a})(LW),window.EW_GROUPS).forEach(function(t){html+=det(esc(t[0])+' · '+t[2],function(){return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})})}
 if(tab==='i')window.IDI.forEach(function(c){html+=det(esc(c[0])+' · '+c[1].length,function(){return c[1].map(idiom).join('')})});
 return html}
-function random(){var T=window.randomByTheme(LV.words(),window.EW_GROUPS),W=T.pool,a=window.pickNew(W,10,'en',function(w){return w.en});
+function random(){var T=window.randomByTheme((window.notMine||function(a){return a})(LV.words()),window.EW_GROUPS),W=T.pool,a=window.pickNew(W,10,'en',function(w){return w.en});
 cnt.textContent='10 случайных слов из '+W.length+(T.name?' · '+T.name:'');
 var btn='<button class="more" data-r="1" style="margin:.4rem 0">🎲 Ещё 10</button>';
 return T.chips+btn+'<div class="glass-card" style="padding:.4rem 1.1rem">'+a.map(word).join('')+'</div>'+btn}
 var RV=window.Review({lang:'en',list:list,words:function(){return W},key:function(w){return w.en},view:function(w){return {word:w.en,tr:TR(w),more:[w.tr&&'['+w.tr+']',w.de].concat((window.NOTES||{})[w.en]||[]).filter(Boolean).join(' · '),ex:w.ex&&w.ex!=='—'?w.ex:''}},redraw:function(){draw()}});
 var LV=window.Level({words:W,key:function(w){return w.en},after:$('tabs'),change:function(){cv=null;draw()}});
 function freq(){var a=window.freqWords(LV.words());cnt.textContent='Часто повторяются: '+a.length+' слов. Число у 🔥 показывает, в скольких песнях встретилось';return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(a,word)+'</div>'}
-function media(){var a=LV.words().filter(function(w){return (window.MEDIA||{})[w.en]}).reverse();cnt.textContent='Из видео и песен: '+a.length+' слов (по темам, внутри сначала новые)';return window.themeTree(a,window.EW_GROUPS).map(function(t){return det(esc(t[0])+' · '+t[2],function(){
+function media(){var a=(window.notMine||function(a){return a})(LV.words()).filter(function(w){return (window.MEDIA||{})[w.en]}).reverse();cnt.textContent='Из видео и песен: '+a.length+' слов (по темам, внутри сначала новые)';return window.themeTree(a,window.EW_GROUPS).map(function(t){return det(esc(t[0])+' · '+t[2],function(){
 return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})}).join('')}
 function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():tab==='v'?media():tab==='f'?freq():v.length>1?results(v):browse()}
 function mark(){[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t===tab)})}
@@ -179,9 +179,9 @@ draw();RV.badge();
 <script src="js/dict-day.js?v=4"></script>
 <script src="js/dict-story.js?v=1"></script>
 <script src="js/dict-assoc.js?v=1"></script>
-<script src="js/dict-buttons.js?v=7"></script>
+<script src="js/dict-buttons.js?v=9"></script>
 <script src="js/dict-mobile.js?v=7"></script>
 <script src="js/dict-sync.js?v=3"></script>
-<script src="js/dict-voice.js?v=8"></script>
+<script src="js/dict-voice.js?v=9"></script>
 </body>
 </html>

@@ -75,9 +75,14 @@
   new MutationObserver(count).observe(list,{childList:true,subtree:true});count();
   /* 3. в «Случайных» нет слов из папок и повторения: их учат в «Моё» */
   var pickNew=window.pickNew,L=window.EW?'en':'de';
-  window.pickNew=function(pool,n,lang,key){var mine={};
+  function mineKeys(){var mine={};
     try{Object.keys(JSON.parse(localStorage.getItem('review_'+L))||{}).forEach(function(k){mine[k]=1});
       var f=JSON.parse(localStorage.getItem(L+'_folders'))||{};Object.keys(f).forEach(function(x){f[x].forEach(function(k){mine[k]=1})})}catch(e){}
-    return pickNew(pool.filter(function(w){return !mine[key(w)]}),n,lang,key)};
+    /* «apprentice / trainee» тоже считается твоим, если в папке есть trainee */
+    var parts={};Object.keys(mine).forEach(function(k){variants(k).forEach(function(v){parts[v]=1})});
+    return function(k){return mine[k]||variants(k).some(function(v){return parts[v]})}}
+  function variants(k){return String(k).toLowerCase().split(' / ').map(function(v){return v.trim()})}
+  window.notMine=function(words){var has=mineKeys();return words.filter(function(w){return !has(window.EW?w.en:w.de)})};
+  window.pickNew=function(pool,n,lang,key){var has=mineKeys();return pickNew(pool.filter(function(w){return !has(key(w))}),n,lang,key)};
   if((tabs.querySelector('button.on')||{}).dataset&&tabs.querySelector('button.on').dataset.t==='r')window.draw();
 })();

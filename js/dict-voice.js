@@ -55,13 +55,16 @@
       card.appendChild(el('b','','1. Что слушать'));
       var sel=pick(null,src.map(function(s,i){return [i,s[0]+' · '+s[1].length]}));
       var one=el('details');one.appendChild(el('summary','','Выбрать отдельные слова'));var box=el('div','words');one.appendChild(box);
-      function fill(){box.textContent='';src[sel.value][1].forEach(function(k){var l=el('label'),c=el('input');c.type='checkbox';c.value=k;l.appendChild(c);l.appendChild(document.createTextNode(' '+k));if(!(window.VOICE_WORDS||{})[k])l.appendChild(el('small','m',' · ещё не озвучено'));box.appendChild(l)})}
-      sel.onchange=fill;fill();var p=el('p');p.appendChild(sel);card.appendChild(p);card.appendChild(one);
+      /* в большом списке показываем первые 200 слов, остальные находит поиск; отмеченные не теряются */
+      var chosen={},q=el('input');q.type='search';q.placeholder='Найти слово в списке';one.insertBefore(q,box);
+      function fill(){box.textContent='';var t=q.value.trim().toLowerCase();
+        src[sel.value][1].filter(function(k){return !t||k.toLowerCase().indexOf(t)>=0}).slice(0,200).forEach(function(k){var l=el('label'),c=el('input');c.type='checkbox';c.value=k;c.checked=!!chosen[k];c.onchange=function(){if(c.checked)chosen[k]=1;else delete chosen[k]};l.appendChild(c);l.appendChild(document.createTextNode(' '+k));if(!(window.VOICE_WORDS||{})[k])l.appendChild(el('small','m',' · ещё не озвучено'));box.appendChild(l)})}
+      q.oninput=fill;sel.onchange=function(){chosen={};q.value='';fill()};fill();var p=el('p');p.appendChild(sel);card.appendChild(p);card.appendChild(one);
       card.appendChild(el('b','','2. Сколько минут'));var row=el('p');card.appendChild(row);var min=5;
       [5,15,30,60].forEach(function(m){var b=el('button',m===5?'cur':'',m+' мин');b.onclick=function(){min=m;[].forEach.call(row.children,function(x){x.classList.toggle('cur',x===b)})};row.appendChild(b)});
       var pa=pick('voice_pause',[['1','Паузы: короткие'],['2','Паузы: побольше'],['3.5','Паузы: длинные, чтобы повторить']],'2');card.appendChild(pa);
       var go=el('button','','🎧 Слушать'),note=el('div');card.appendChild(go);card.appendChild(note);
-      go.onclick=function(){var own=[].filter.call(box.querySelectorAll('input'),function(c){return c.checked}).map(function(c){return c.value});
+      go.onclick=function(){var own=Object.keys(chosen);
         start(own.length?own:src[sel.value][1],min,+pa.value,own.length?'Выбранные слова':src[sel.value][0],note)}})}
   var b=el('button','rvb','🎧 Озвучить мои слова');b.onclick=screen;my.appendChild(b);
 })();
