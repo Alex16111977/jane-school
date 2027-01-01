@@ -111,22 +111,21 @@
     if(/Verb/.test(g.title)&&/^[a-z-]+$/.test(base)){var pp=past(base);g.forms=[s(base),ing(base),pp[0],pp[1]]}
     g.order=order(g,w);return g};
 
-  /* красивый вид: две цветные карточки, нужное слово подсвечено в примерах */
-  function view(w){if(window.SATZ_VIEW&&/^(Feste Wendung|Ausdruck)$/.test(window.GRAMMAR(w).title)){var box=document.createElement('div');box.appendChild(window.SATZ_VIEW(w.en));if(w.ex&&w.ex!=='—'&&w.ex!==w.en)box.appendChild(window.SATZ_VIEW(w.ex));return box}
-    var g=window.GRAMMAR(w),x=String(w.en||'').trim().replace(/^to /,'').replace(/\s*\([^)]*\)/g,'').trim(),h=x.split(' ')[0],p=past(h),
-    forms=[x,h,s(h),ing(h),p[0],p[1],s(x)].concat(g.rows.map(function(r){return r[1]}).filter(function(v){return v.indexOf(' ')<0&&v!=='…'})),
-    re=new RegExp('(^|[^A-Za-z-])('+forms.filter(Boolean).sort(function(a,b){return b.length-a.length}).map(function(f){return f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')}).join('|')+')(?![A-Za-z-])','gi');
-    function el(tag,css,text){var e=document.createElement(tag);e.style.cssText=css;if(text)e.textContent=text;return e}
-    function mark(line,color){var e=el('div','font-size:1.05rem;font-weight:600;color:#eef2ff;line-height:1.4'),i=0,m;re.lastIndex=0;
-      while((m=re.exec(line))){var at=m.index+m[1].length;e.appendChild(document.createTextNode(line.slice(i,at)));e.appendChild(el('span','color:'+color+';background:'+color+'22;border-radius:.3rem;padding:0 .2rem',m[2]));i=at+m[2].length}
-      e.appendChild(document.createTextNode(line.slice(i)));return e}
-    var root=el('div','margin:.5rem 0;display:grid;gap:.6rem;text-align:left');
-    [['📐 '+g.title,g.rows,'#93c5fd'],['🧱 Satzbau · Wortstellung',g.order,'#86efac']].forEach(function(part){var color=part[2],
-      card=el('div','border-left:4px solid '+color+';background:'+color+'14;border-radius:.7rem;padding:.55rem .8rem');
-      card.appendChild(el('div','color:'+color+';font-weight:700;margin-bottom:.25rem',part[0]));
-      part[1].forEach(function(r,n){var row=el('div','padding:.3rem 0'+(n?';border-top:1px solid #ffffff14':''));row.appendChild(el('div','font-size:.74rem;opacity:.65;letter-spacing:.02em',r[0]));row.appendChild(mark(r[1],color));card.appendChild(row)});
-      root.appendChild(card)});
-    if(window.SATZ_VIEW&&w.ex&&w.ex!=='—')root.appendChild(window.SATZ_VIEW(w.ex));
+  /* коротко: только то, что не очевидно само */
+  function brief(g,x){var t=g.title,base=x.replace(/^to /,'').replace(/\s*\([^)]*\)/g,'').trim(),h=base.split(' ')[0],rest=base.slice(h.length);
+    function row(re){var r=g.rows.filter(function(a){return re.test(a[0])})[0];return r&&r[1]}
+    var out=[];
+    if(/Verb/.test(t)&&!/Modalverb/.test(t)&&g.forms)out.push(h+' · '+g.forms[2]+' · '+g.forms[3]+(rest?'  ('+base+')':''));
+    if(/nur Plural/.test(t))out.push(base+' are');
+    else if(/nicht zählbar/.test(t))out.push(base+' — ohne a, kein Plural');
+    else if(/^Substantiv/.test(t)){var pl=row(/^viel/);if(pl&&pl!==base+'s'&&pl!==base+'es')out.push('Plural: '+pl)}
+    if(t==='Adjektiv'){var c=row(/Komparativ/),s=row(/Superlativ/);if(c&&s)out.push(c.replace(/ than …$/,'')+' · '+s)}
+    return out}
+  function view(w){var g=window.GRAMMAR(w),root=document.createElement('div');root.style.cssText='margin:.3rem 0;text-align:left';
+    var phrase=window.SATZ_VIEW&&/^(Feste Wendung|Ausdruck)$/.test(g.title);
+    if(!phrase)brief(g,String(w.en||'').trim()).forEach(function(l){var d=document.createElement('div');d.style.cssText='border-left:3px solid #93c5fd;padding:.1rem .6rem;font-weight:600;color:#eef2ff';d.textContent=l;root.appendChild(d)});
+    if(phrase)root.appendChild(window.SATZ_VIEW(w.en));
+    if(window.SATZ_VIEW&&w.ex&&w.ex!=='—'&&w.ex!==w.en)root.appendChild(window.SATZ_VIEW(w.ex));
     return root}
   window.GRAMMAR_VIEW=view;
   window.EN_FORMS=function(v){var p=past(v);return [s(v),ing(v),p[0],p[1]]};

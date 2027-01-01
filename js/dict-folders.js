@@ -94,7 +94,7 @@
       function title(){var w_=words(n),k_=w_.filter(function(o){return RV.known(id(o))}).length;sum.textContent='📂 '+n+' · '+(w_.length?'знаешь '+k_+' из '+w_.length:'пусто')}
       title();d.style.padding='.3rem 1.1rem';body.appendChild(document.createComment(''));d.appendChild(sum);d.appendChild(body);list.appendChild(d);
       function fill(){if(filled)return;filled=true;var w=words(n);
-        if(w.length)btn('📖 Сначала выучить',function(){learn(n,0)},body);
+        if(w.length)btn('📖 Сначала выучить',function(){learn(n)},body);
         if(w.length)btn('🧩 Тренировать',function(){quiz('f:'+n)},body);
         btn('🃏 Учить по расписанию',function(){RV.add(F[n]);anki()},body);
         btn('✏️ Переименовать',function(){var m=(prompt('Новое название',n)||'').trim();if(!m||m===n)return;
@@ -111,13 +111,20 @@
 
   /* ── сначала выучить, потом тесты: порция из 5 слов ── */
   var STEP=5,AFTER=null;
-  function learn(n,from){clearTimeout(timer);AFTER=null;list.textContent='';
+  /* сколько раз слово уже показывали: следующая порция берёт самые «невиданные», выученные идут последними */
+  var SEEN;try{SEEN=JSON.parse(localStorage.getItem(lang+'_seen'))}catch(e){}SEEN=SEEN||{};
+  function nextPart(all){function rank(o){return (RV.known(id(o))?1e6:0)+(SEEN[id(o)]||0)}
+    return all.map(function(o,k){return [o,k]}).sort(function(a,b){return rank(a[0])-rank(b[0])||a[1]-b[1]}).slice(0,STEP).map(function(x){return x[0]})}
+  function learn(n,keys){clearTimeout(timer);AFTER=null;list.textContent='';
     var all=words(n);if(!all.length)return folders(n);
-    if(from>=all.length)from=0;
-    var part=all.slice(from,from+STEP),i=0,box=el('div','gp glass-card');list.appendChild(box);
-    cnt.textContent='📂 '+n+' · учим слова '+(from+1)+'–'+(from+part.length)+' из '+all.length;
-    function tests(){SET=part.map(id);AFTER={n:n,from:from+STEP,more:from+STEP<all.length};quiz('x')}
+    var part=keys?all.filter(function(o){return keys.indexOf(id(o))>=0}):[],counted={};
+    if(!part.length)part=nextPart(all);
+    var i=0,box=el('div','gp glass-card');list.appendChild(box);
+    function head(){var left=all.filter(function(o){return !SEEN[id(o)]}).length;cnt.textContent='📂 '+n+' · '+part.length+' слов из '+all.length+(left?' · ещё не смотрела: '+left:' · все уже смотрела')}
+    function tests(){SET=part.map(id);AFTER={n:n,keys:SET,more:all.length>part.length};quiz('x')}
     function card(){box.textContent='';var w=part[i],other=en?w.de:w.en;
+      if(!counted[id(w)]){counted[id(w)]=1;SEEN[id(w)]=(SEEN[id(w)]||0)+1;try{localStorage.setItem(lang+'_seen',JSON.stringify(SEEN))}catch(e){}}
+      head();
       box.appendChild(el('div','gp-t','Шаг 1: прочитай вслух и запомни · '+(i+1)+' из '+part.length));
       var h=el('div','gp-s',id(w));h.lang=lang;box.appendChild(h);
       box.appendChild(el('div','gp-s',tr(w)));
@@ -268,8 +275,8 @@
     function finished(){box.appendChild(el('p','',all?'Слова закончились 🎉 Верно '+ok+' из '+all+'.':'Здесь пока нет слов с подходящими примерами. Выбери другую тему или добавь слова в папку.'));
       if(all)btn('🔁 Ещё раз',function(){quiz(src)},box);
       var A=src==='x'&&AFTER;
-      if(A){btn('📖 Карточки этих слов',function(){learn(A.n,A.from-STEP)},box);
-        if(A.more)btn('Следующие '+STEP+' слов →',function(){learn(A.n,A.from)},box,'dx-b go')}}
+      if(A){btn('📖 Карточки этих слов',function(){learn(A.n,A.keys)},box);
+        if(A.more)btn('Следующие '+STEP+' слов →',function(){learn(A.n)},box,'dx-b go')}}
     /* ── найди пары: 6 слов слева, переводы справа вперемешку ── */
     function match(){var round=[],later=[],used={},w;
       var lead=pool[i],sort_=function(x){return x.g+(bare(id(x)).indexOf(' ')>0?'+':'')};

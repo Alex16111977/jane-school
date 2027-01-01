@@ -1,5 +1,5 @@
 /* грамматика на карточке немецкого слова (формы + порядок слов) и разбор примера по словам.
-   GRAMMAR_DE(w) → {title, rows, order}; SATZ_DE(предложение) → [{w, art, warum}]; GRAMMAR_VIEW(w) → готовый блок */
+   GRAMMAR_DE(w) → {title, rows, order}; SATZ_HINTS(пример) → конструкции B2; GRAMMAR_VIEW(w) → готовый блок */
 (function(){
   function set(s){var o={};s.split(' ').forEach(function(x){o[x]=1});return o}
   /* сильные и смешанные глаголы: инфинитив er Präteritum Partizip aux(s=sein) */
@@ -85,100 +85,41 @@
   window.GRAMMAR_DE=function(w){var isV=/^(sich )?(\([^)]*\) )?([a-zäöüßA-ZÄÖÜ+]+ )*[a-zäöüß]+(en|ern|eln|tun|sein)( \([^)]*\))?$/.test(w.de.replace(/\|/g,''))&&(/(ти|тися|тись)($|[^а-яіїє])/.test(String(w.ru||''))||(/·/.test((window.DF||{})[w.de]||'')&&!/(о|ий|ій|е)$/.test(String(w.ru||'').split(/[,;\/(]/)[0].trim())));
     return noun(w)||(isV&&verb(w))||other(w)};
 
-  /* ── разбор предложения ── */
-  var IDX;
-  function idx(){if(IDX)return IDX;IDX={v:{},n:{},a:{},uk:{}};
-    function addV(f,inf,art){if(f&&!IDX.v[f])IDX.v[f]=[inf,art]}
-    (window.DW||[]).forEach(function(w){var m=w.de.match(/^(der|die|das) ([^, (]+)/);
-      if(m){var n=m[2],pl=plural(n,(w.de.match(/, ([^(]+)/)||[])[1]);IDX.n[n]=IDX.n[n]||[m[1],0,w.ru];if(pl){IDX.n[pl]=IDX.n[pl]||[m[1],1,w.ru];IDX.n[pl+(/(n|s)$/.test(pl)?'':'n')]=IDX.n[pl+(/(n|s)$/.test(pl)?'':'n')]||[m[1],1,w.ru]}return}
-      var x=w.de.replace(/^sich /,'').toLowerCase();if(x.indexOf(' ')>=0||!/^[a-zäöüß]+$/.test(x))return;
-      IDX.uk[x]=IDX.uk[x]||w.ru;
-      var g=window.GRAMMAR_DE(w);
-      if(/^Verb/.test(g.title)){var f=forms(x),st=f.base.replace(/(en|n)$/,''),prst=f.prat,pres=f.er;
-        IDX.v[x]=[x,'inf'];
-        if(!f.sep){addV(pres,x,'pres3');
-        [st+'e',st+'st',st+'t',st+'est',st+'et',pres.replace(/t$/,'st')].forEach(function(y){addV(y,x,'pres')});
-        [prst,prst+'n',prst+'en',prst+'st',prst+'t'].forEach(function(y){addV(y,x,'prat')})}
-        addV(f.sep+f.part,x,'part');addV(f.sep+'zu'+f.base,x,'zuinf');if(f.sep){addV(f.sep+pres,x,'neben');addV(f.sep+f.prat,x,'neben')}}
-      else if(g.title==='Adjektiv')IDX.a[x]=1});
-    [['sein','bin bist ist sind seid','war warst waren wart','gewesen'],['haben','habe hast hat habt','hatte hattest hatten hattet','gehabt'],['werden','werde wirst wird werdet','wurde wurdest wurden wurdet','geworden'],['können','kann kannst könnt','konnte konntest konnten','gekonnt'],['müssen','muss musst müsst','musste mussten','gemusst'],['wollen','will willst wollt','wollte wollten','gewollt'],['sollen','soll sollst sollt','sollte sollten','gesollt'],['dürfen','darf darfst dürft','durfte durften','gedurft'],['mögen','mag magst mögt möchte möchtest möchten','mochte mochten','gemocht'],['wissen','weiß weißt wisst','wusste wussten','gewusst']].forEach(function(r){
-      r[1].split(' ').forEach(function(y){IDX.v[y]=[r[0],'pres']});r[2].split(' ').forEach(function(y){IDX.v[y]=[r[0],'prat']});IDX.v[r[0]]=[r[0],'inf'];IDX.v[r[3]]=[r[0],'part']});
-    ['wäre wären wärst sein','hätte hätten hättest haben','würde würden würdest werden','könnte könnten könntest können','müsste müssten müssen'].forEach(function(s){var p=s.split(' '),inf=p.pop();p.forEach(function(y){IDX.v[y]=[inf,'konj']})});
-    return IDX}
-  var ADJE=/^(.+?)(e|en|er|es|em)$/;
-  var DETS={der:1,die:1,das:1,den:1,dem:1,des:1},EIN=/^(ein|kein|mein|dein|sein|ihr|unser|euer|eur)(e|en|er|es|em)?$/,DIES=/^(?!alles$)(dies|jed|welch|jen|all|manch|solch)(e|en|er|es|em)$/;
-  function caseOf(x,noun){var g=noun?noun[0]:'',pl=noun&&noun[1];
-    if(x==='dem')return 'Dativ';if(x==='des')return 'Genitiv';
-    if(x==='den')return pl?'Dativ Plural':'Akkusativ';
-    if(x==='der')return pl?'Genitiv Plural':(g==='die'?'Dativ oder Genitiv':'Nominativ');
-    if(x==='die')return pl?'Plural · Nominativ oder Akkusativ':'Nominativ oder Akkusativ';
-    if(x==='das')return 'Nominativ oder Akkusativ';
-    if(/em$/.test(x))return 'Dativ';if(/en$/.test(x))return pl?'Dativ Plural':'Akkusativ';if(/es$/.test(x))return g==='das'?'Nominativ oder Akkusativ':'Genitiv';
-    if(/er$/.test(x)&&g==='die')return 'Dativ oder Genitiv';return 'Nominativ oder Akkusativ'}
-  var CASEQ={Nominativ:'wer? was? (Subjekt)',Akkusativ:'wen? was?',Dativ:'wem?',Genitiv:'wessen?'};
-
-  window.SATZ_DE=function(sentence){var I=idx(),toks=[];
-    String(sentence).split(/\s+/).forEach(function(r){var w=r.replace(/^[^A-Za-zÄÖÜäöüß0-9]+|[^A-Za-zÄÖÜäöüß0-9]+$/g,'');if(w)toks.push({w:w,end:/[.!?…]["“”»«]?$/.test(r),comma:/[,;:–]$/.test(r)});else if(toks.length)toks[toks.length-1].comma=true});
-    var out=[],q=/\?/.test(sentence),clause=0,sub=false,finite=false,prev=null,elements=0;
-    toks.forEach(function(t,i){var w=t.w,x=w.toLowerCase(),cap=w.charAt(0)!==x.charAt(0),next=toks[i+1],last=!next||t.end||t.comma,art,why,k,first=clause===0;
-      function r(a,b,c){art=a;why=b;k=c}
-      var nounAhead=null;for(var j=i+1;j<toks.length&&j<i+4;j++){var n=I.n[toks[j].w];if(n){nounAhead=n;break}if(toks[j-1].comma)break}
-      var v=I.v[x],isNoun=cap&&I.n[w]&&!(first&&(v||DETS[x]||PRON[x]||EIN.test(x)||prepCase(x)));
-      if(cap&&i>0&&!first&&!isNoun&&!PRON[x])isNoun=!!I.n[w];
-      var adjm=x.match(ADJE),isAdj=I.a[x]||(adjm&&(I.a[adjm[1]]||I.a[adjm[1]+'e']||/^(best|besser|größt|höchst|nächst|meist)$/.test(adjm[1])));
-      if(DETS[x]&&prev&&prev.comma&&nounAhead===null)r('Relativpronomen','Bezieht sich auf das Wort davor; der Nebensatz beginnt, das Verb kommt ans Ende.','kon'),sub=true;
-      else if((DETS[x]&&(nounAhead||next&&/^[A-ZÄÖÜ]/.test(next.w)))||((EIN.test(x)||DIES.test(x))&&(nounAhead||next&&/^[A-ZÄÖÜ]/.test(next.w))&&!(v&&!nounAhead))){var c=caseOf(x,nounAhead),kind=DETS[x]?'bestimmter Artikel':/^ein/.test(x)?'unbestimmter Artikel':/^kein/.test(x)?'Verneinungsartikel':/^(mein|dein|sein|ihr|unser|euer|eur)/.test(x)?'Possessivartikel':'Artikelwort';
-        r(kind,(nounAhead?'Gehört zu einem Wort mit „'+nounAhead[0]+'“'+(nounAhead[1]?' (Plural)':'')+'. ':'')+'Fall: '+c+(CASEQ[c]?' — '+CASEQ[c]:'')+(prev&&prepCase(prev.x)?'. Die Präposition „'+prev.x+'“ bestimmt den Fall.':'.'),'det')}
-      else if(DETS[x])r('Pronomen','Steht für ein Substantiv („der / die / das da“).','subj');
-      else if(x==='bitte'&&i>0)r('Höflichkeitswort','„bitte“ macht die Bitte höflich; steht meist in der Mitte oder am Ende.','adv');
-      else if(x==='nicht'||x==='nie'||x==='niemals')r('Verneinung',last?'Am Ende: verneint den ganzen Satz.':'Steht vor dem Wort, das verneint wird.','neg');
-      else if(x==='zu'&&next&&next.w===next.w.toLowerCase()&&I.v[next.w])r('„zu“ + Infinitiv','„zu“ steht direkt vor dem Infinitiv am Ende.','kon');
-      else if(SUBJ[x]&&(i===0||prev.comma||t.end===false&&prev&&prev.k==='kon')&&!(x==='bis'||x==='seit'||x==='während')){r('Subjunktion','Beginnt einen Nebensatz: das Verb steht ganz am Ende.','kon');sub=true}
-      else if(NULLK[x])r('Konjunktion · Position 0','Verbindet; die Wortfolge danach bleibt normal.','kon');
-      else if(ADVK[x])r('Verbindungsadverb','Auf Platz 1 → danach sofort das Verb.','adv');
-      else if(prepCase(x)&&!(last&&prev&&finite)){var pc=prepCase(x);r('Präposition',pc==='Wechsel'?'Wechselpräposition: wo? → Dativ, wohin? → Akkusativ.':'Nach „'+x+'“ steht '+pc+'.','prep')}
-      else if(/^(am|im|ins|ans|zum|zur|vom|beim)$/.test(x))r('Präposition + Artikel',{am:'an dem → Dativ',im:'in dem → Dativ',ins:'in das → Akkusativ',ans:'an das → Akkusativ',zum:'zu dem → Dativ',zur:'zu der → Dativ',vom:'von dem → Dativ',beim:'bei dem → Dativ'}[x]+'.','prep');
-      else if(/^(mich|dich|ihn|uns|euch|sich)$/.test(x))r(x==='sich'?'Reflexivpronomen':'Pronomen · Akkusativ / Dativ',x==='sich'?'Gehört zum reflexiven Verb.':'Objekt: wen? wem?','obj');
-      else if(/^(mir|dir|ihm|ihnen)$/.test(x))r('Pronomen · Dativ','wem? — Dativobjekt, steht meist vor dem Akkusativobjekt.','obj');
-      else if(PRON[x]||(x==='sie'&&cap))r('Pronomen',x==='es'||x==='sie'||x==='etwas'?(finite?'Nach dem Verb: Subjekt (nach Platz 1) oder Objekt.':'Vor dem Verb: Subjekt.'):(x==='etwas'||x==='nichts'||x==='alles'?'Unbestimmtes Pronomen.':'Subjekt: wer?'),'subj');
-      else if(/^(wer|was|wo|wann|warum|wie|wohin|woher|welche|wem|wen)$/.test(x))r(i===0&&q?'Fragewort':'Fragewort / Nebensatz',i===0&&q?'Die W-Frage beginnt damit; danach kommt sofort das Verb.':'Leitet einen Nebensatz ein: Verb am Ende.','qu'),sub=sub||!(i===0);
-      else if(isNoun){r('Substantiv · '+I.n[w][0]+(I.n[w][1]?' · Plural':''),'Großgeschrieben. '+(prev&&prepCase(prev.x)?'Nach der Präposition „'+prev.x+'“.':(finite?'Nach dem Verb: Objekt oder Ergänzung.':'Vor dem Verb: meist Subjekt.')),'noun')}
-      else if(v&&!(cap&&i>0&&!first)&&!(isAdj&&next&&/^[A-ZÄÖÜ]/.test(next.w))){var inf=v[0],typ=v[1],fin=!finite&&typ!=='part'&&typ!=='zuinf'&&!(typ==='inf'&&last&&i>0&&!sub);
-        var tn={pres:'Präsens',pres3:'Präsens',prat:'Präteritum',konj:'Konjunktiv II',inf:fin?'Präsens (wir / sie)':'Infinitiv',part:'Partizip II',zuinf:'Infinitiv mit „zu“',neben:'Nebensatzform'}[typ];
-        var pos=typ==='part'?'Partizip steht am Ende (Perfekt oder Passiv).':typ==='zuinf'?'Steht am Ende.':(typ==='inf'&&!fin)?'Infinitiv am Ende (nach Modalverb, „werden“ oder „zu“).':sub?'Nebensatz: das Verb steht am Ende.':(i===0?(q?'Frage: Verb auf Platz 1.':'Verb auf Platz 1: Aufforderung oder Frage.'):'Hauptsatz: das konjugierte Verb steht auf Platz 2.');
-        r('Verb · '+tn,(inf!==x?'Von „'+inf+'“. ':'')+pos,'verb');if(typ!=='part'&&typ!=='zuinf')finite=true}
-      else if(last&&finite&&/^(ab|an|auf|aus|bei|ein|mit|nach|vor|zu|zurück|weg|los|her|hin|um|fest|statt|teil|fort|weiter|zusammen)$/.test(x))r('trennbare Vorsilbe','Gehört zum Verb; im Hauptsatz steht sie am Ende.','verb');
-      else if(isAdj&&next&&/^[A-ZÄÖÜ]/.test(next.w))r('Adjektiv','Vor dem Substantiv: bekommt eine Endung'+(adjm?' („-'+adjm[2]+'“)':'')+'.','adj');
-      else if(isAdj&&!(cap&&i>0&&!first))r('Adjektiv / Adverb','Ohne Endung: nach „sein / werden“ oder beim Verb (wie?).','adj');
-      else if(/^[0-9]/.test(x)||/^(zwei|drei|vier|fünf|sechs|sieben|acht|neun|zehn|elf|zwölf|zwanzig|hundert|tausend|viel|viele|vielen|wenig|wenige|einige|mehrere|beide)$/.test(x))r('Zahl / Mengenwort','Wie viel?','det');
-      else if(cap&&i>0&&!first)r('Substantiv / Name','Großgeschrieben.','noun');
-      else if(cap&&next&&I.v[next.w.toLowerCase()])r('Substantiv / Name','Steht vor dem Verb: Subjekt.','noun');
-      else r('Adverb / Partikel','Sagt, wann / wo / wie; die Form ändert sich nicht.','adv');
-      if(i===0&&!t.comma)why+=' Satzanfang: großgeschrieben.';
-      var o={w:w,x:x,k:k,art:art,warum:why,comma:t.comma,uk:String(I.uk[x]||(v&&I.uk[v[0]])||(cap&&I.n[w]&&I.n[w][2])||'')};
-      out.push(o);prev=o;clause++;if(t.end||t.comma){clause=0;finite=false;sub=false;if(t.end)prev=null}});
-    return out};
+  /* подсказка к примеру: только конструкции B2; нет таких — ничего не показываем */
+  var HINTS=[
+    [/(?<!\b[Dd](ie|er) )(^|\s)(wäre|Wäre|wären|Wären|hätte|Hätte|hätten|Hätten|würde|Würden|würden|könnte|Könnte|könnten|Könnten|müsste|müssten|dürfte|dürften)(\s|[.,!?]|$)/,'Konjunktiv II','Wunsch, Höflichkeit oder nur gedacht'],
+    [/(^|\s)(wird|werden|wurde|wurden)\s.*\sge\w+(t|en)([.,!?]|\s+(werden|worden)|$)|\sworden(\s|[.,!?]|$)/i,'Passiv','werden + Partizip II: wichtig ist, was passiert'],
+    [/(^|\s)(obwohl|damit,|sodass|indem|falls|sofern|bevor|nachdem|seitdem|solange)\s/i,'Nebensatz','Verb am Ende'],
+    [/(^|\s)je\s.*\s(desto|umso)\s/i,'je … desto','je-Teil: Verb am Ende; desto-Teil: Verb direkt danach'],
+    [/(^|\s)(trotz|wegen|während|statt|anstatt|aufgrund|innerhalb|außerhalb)\s+(des|eines|dieses|meines|seines|ihres)\s/i,'Genitiv','nach dieser Präposition'],
+    [/(^|\s)(um|ohne|anstatt|statt)\s[^,.]*(\szu\s\w+n|\w+zu\w+n)([.,!?]|$)/i,'um / ohne / statt … zu','Infinitivsatz ohne eigenes Subjekt'],
+    [/,\s*(\w+\s)?(deren|dessen|denen)\s/i,'Relativsatz','dessen / deren = wessen; denen = Dativ Plural'],
+    [/(^|\s)lässt sich(\s|$)|(^|\s)lassen sich\s/i,'sich lassen','= kann gemacht werden'],
+    [/(^|\s)(ist|sind|war|waren)\s[^,]*\szu\s\w+en([.,!?]|$)/i,'sein + zu + Infinitiv','= muss / kann gemacht werden']];
+  window.SATZ_HINTS=function(s){return HINTS.filter(function(r){return r[0].test(s)}).map(function(r){return [r[1],r[2]]})};
 
   /* ── вид ── */
-  var FARBE={subj:'#93c5fd',obj:'#93c5fd',noun:'#fcd34d',verb:'#86efac',adj:'#f9a8d4',adv:'#fdba74',prep:'#c4b5fd',det:'#cbd5e1',kon:'#c4b5fd',neg:'#fca5a5',qu:'#fca5a5'};
   function el(tag,css,text){var e=document.createElement(tag);e.style.cssText=css;if(text)e.textContent=text;return e}
-  function satzView(sentence){var box=el('div','margin:.4rem 0;text-align:left'),b=el('button','margin:.2rem 0;padding:.2rem .7rem;font-size:.8rem','🔍 Satz Wort für Wort'),body=el('div','display:none;gap:.35rem;margin-top:.4rem');
-    b.type='button';b.className='dx-b';
-    b.onclick=function(e){e.preventDefault();e.stopPropagation();
-      if(!body.childNodes.length){body.appendChild(el('div','font-size:1.05rem;font-weight:700;color:#eef2ff',sentence));
-        window.SATZ_DE(sentence).forEach(function(o,n){var c=FARBE[o.k]||'#cbd5e1',row=el('div','border-left:4px solid '+c+';background:'+c+'14;border-radius:.6rem;padding:.35rem .7rem'),top=el('div','');
-          top.appendChild(el('b','font-size:1.05rem;color:'+c,(n+1)+'. '+o.w));top.appendChild(el('span','font-size:.78rem;margin-left:.5rem;color:#eef2ff',o.art));
-          if(o.uk&&(o.k==='noun'||o.k==='verb'||o.k==='adj'))top.appendChild(el('span','font-size:.78rem;margin-left:.5rem;opacity:.6',o.uk.split(/[;(]/)[0].trim()));
-          row.appendChild(top);row.appendChild(el('div','font-size:.82rem;opacity:.85',o.warum));body.appendChild(row)});
-        body.appendChild(el('div','font-size:.72rem;opacity:.55','Automatische Analyse — sie kann sich irren.'))}
-      body.style.display=body.style.display==='none'?'grid':'none'};
-    box.appendChild(b);box.appendChild(body);return box}
-  function view(w){var g=window.GRAMMAR_DE(w),root=el('div','margin:.5rem 0;display:grid;gap:.6rem;text-align:left');
-    if(/^(Feste Wendung|Ausdruck)$/.test(g.title)){var p=satzView(w.de);root.appendChild(p);if(w.ex&&w.ex!=='—'&&w.ex!==w.de)root.appendChild(satzView(w.ex));return root}
-    [['📐 '+g.title,g.rows,'#93c5fd'],['🧱 Satzbau · Wortstellung',g.order,'#86efac']].forEach(function(part){var color=part[2],card=el('div','border-left:4px solid '+color+';background:'+color+'14;border-radius:.7rem;padding:.55rem .8rem');
-      card.appendChild(el('div','color:'+color+';font-weight:700;margin-bottom:.25rem',part[0]));
-      part[1].forEach(function(r,n){var row=el('div','padding:.3rem 0'+(n?';border-top:1px solid #ffffff14':''));row.appendChild(el('div','font-size:.74rem;opacity:.65',r[0]));row.appendChild(el('div','font-size:1.05rem;font-weight:600;color:#eef2ff;line-height:1.4',r[1]));card.appendChild(row)});
-      root.appendChild(card)});
+  function satzView(sentence){var h=window.SATZ_HINTS(sentence),box=el('div','margin:.3rem 0;text-align:left');
+    h.forEach(function(x){var d=el('div','border-left:3px solid #86efac;padding:.1rem .6rem;font-size:.85rem');d.appendChild(el('b','color:#86efac',x[0]));d.appendChild(el('span','',' — '+x[1]));box.appendChild(d)});
+    return box}
+  /* коротко: только то, что не очевидно само */
+  function short(g,w){var r={},t=g.title;g.rows.forEach(function(x){r[x[0].split(' ')[0]]=x[1]});
+    function v(i){return g.rows[i]&&g.rows[i][1]}
+    if(/^Verb ·|^Verb$/.test(t)){var main=v(1)+' · '+v(2).replace(/^er /,'')+' · '+v(3).replace(/^er /,'');
+      return [main,/trennbar/.test(t)?g.order[2][1]:'']}
+    if(/nur Plural/.test(t))return ['die '+v(0).replace(/^die /,''),'nur Plural'];
+    if(/^Substantiv/.test(t)){var pl=g.rows.filter(function(x){return x[0]==='Plural'})[0];
+      return [v(0)+(pl?' · '+pl[1]:''),/n-Deklination/.test(t)?'n-Deklination: '+v(1)+', '+v(2):'']}
+    if(t==='Adjektiv')return g.rows.length>2?[v(0)+' · '+v(1).replace(/ als …$/,'')+' · '+v(2),'']:null;
+    if(/^Präposition/.test(t))return [g.rows[0][1]+' + '+t.split(' · ')[1],''];
+    if(/Nebensatz/.test(t))return [g.rows[0][1],'Verb am Ende'];
+    if(/Position 0/.test(t))return [g.rows[0][1],'Wortfolge bleibt normal'];
+    if(t==='Verbindungsadverb')return [g.rows[0][1],'danach sofort das Verb'];
+    return null}
+  function view(w){var g=window.GRAMMAR_DE(w),root=el('div','margin:.3rem 0;text-align:left'),s=short(g,w);
+    if(/^(Feste Wendung|Ausdruck)$/.test(g.title)){if(!/,.*\b(ist|hat) /.test(w.de))root.appendChild(satzView(w.de));if(w.ex&&w.ex!=='—'&&w.ex!==w.de)root.appendChild(satzView(w.ex));return root}
+    if(s){var line=el('div','border-left:3px solid #93c5fd;padding:.1rem .6rem');line.appendChild(el('div','font-weight:600;color:#eef2ff',s[0]));if(s[1])line.appendChild(el('div','font-size:.8rem;opacity:.7',s[1]));root.appendChild(line)}
     if(w.ex&&w.ex!=='—')root.appendChild(satzView(w.ex));
     return root}
   window.GRAMMAR_VIEW=view;
