@@ -125,6 +125,7 @@
       var def=en?w.def:(window.DEFS||{})[id(w)];
       if(def&&def!=='—'){var dp=el('p','','💬 '+def);dp.lang=lang;box.appendChild(dp)}
       if(w.ex&&w.ex!=='—')box.appendChild(el('p','gp-t','Пример: '+w.ex));
+      if(window.KOG)window.KOG.button(box,w);
       var a=el('div','gp-a');box.appendChild(a);
       if(i)btn('← Назад',function(){i--;card()},a);
       btn('Дальше →',function(){i++;if(i<part.length)card();else recall()},a,'dx-b go').focus()}
@@ -311,6 +312,8 @@
         q.textContent=w.ex&&w.ex!=='—'?w.ex:id(w)+' — '+tr(w);
         hint.textContent=id(w)+' — '+tr(w);
         if(note)box.appendChild(el('div','m',note));
+        /* корейский: разбор фразы; пока его читают, автопереход не срабатывает */
+        if(window.KOG){var kg=el('div');kg.addEventListener('click',function(){clearTimeout(timer)},true);box.insertBefore(kg,acts.parentNode===box?acts:null);window.KOG.button(kg,w)}
         /* верный ответ: 4 секунды прочитать (или «Дальше» раньше); ошибка ждёт без таймера */
         if(right)timer=setTimeout(function(){if(box.isConnected)next()},4000);
         if(acts.parentNode!==box)box.appendChild(acts);acts.textContent='';

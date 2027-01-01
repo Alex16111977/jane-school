@@ -3,7 +3,7 @@
 (function(){
   var my=document.querySelectorAll('.ui-pane')[2],list=document.getElementById('list'),cnt=document.getElementById('cnt');
   if(!my||!list)return;
-  var KEYS=['de_folders','en_folders','review_de','review_en','de_assoc','en_assoc','de_lesson','ko_folders','review_ko','ko_assoc'],MARK='NEOSTUDY1:';
+  var KEYS=['de_folders','en_folders','review_de','review_en','de_assoc','en_assoc','de_lesson','ko_folders','review_ko','ko_assoc','ko_grammar'],MARK='NEOSTUDY1:';
   function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   function code(){var d={};KEYS.forEach(function(k){var v=read(k);if(v)d[k]=v});return MARK+JSON.stringify(d)}

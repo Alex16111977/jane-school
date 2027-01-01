@@ -4,6 +4,7 @@
   var en=!!window.EW,ko=window.DICT_LANG==='ko',lang=ko?'ko':en?'en':'de',W=window.EW||window.DW;
   var train=document.querySelectorAll('.ui-pane')[1],list=document.getElementById('list'),cnt=document.getElementById('cnt');
   if(!W||!train||!list)return;
+  var KG=ko&&window.KOG;
   var K=lang+'_day',GAPS=[1,3,7,14,30],MAXDEBT=15,N=5;
   function today(){var d=new Date();return Math.floor((d.getTime()-d.getTimezoneOffset()*6e4)/864e5)}
   function read(k){try{return JSON.parse(localStorage.getItem(k))||{}}catch(e){return {}}}
@@ -53,7 +54,11 @@
     var add=all.length>MAXDEBT?{words:[],from:''}:fresh(),news=add.words,result={};
     function line(c,t,l){var e=el('div',c,t);if(l)e.lang=l;box.appendChild(e);return e}
     function button(label,fn,parent){var b=el('button','dx-b',label);b.onclick=fn;(parent||box).appendChild(b);return b}
-    function screen(step,title){box.textContent='';cnt.textContent='Занятие на сегодня · шаг '+step+' из 5';line('u','Шаг '+step+'. '+title)}
+    function screen(step,title){box.textContent='';cnt.textContent='Занятие на сегодня · шаг '+step+' из '+(KG?6:5);line('u','Шаг '+step+'. '+title)}
+    /* корейский: разбор фразы под примером и шаг «Конструкция дня» перед диалогом */
+    function split(w){if(KG)KG.button(box,w)}
+    function grammar(){if(!KG)return step4();
+      KG.step({box:box,line:line,button:button,screen:function(t){screen(4,t)}},news.length?news:due,step4)}
     function mark(w,right){var k=id(w),s=S[k]||{l:0};
       if(result[k]===false)return; /* уже была ошибка: слово вернётся завтра */
       result[k]=right;
@@ -89,16 +94,16 @@
         var w=news[i];screen(2,'Новые · '+(i+1)+' из '+news.length+' · '+add.from);
         line('e',(window.EMO||{})[id(w)]||'📌');line('b',id(w),lang);line('u',w.ru);
         var f=!en&&window.DF&&window.DF[id(w)];if(f)line('x',f,lang);
-        line('x',w.ex,lang);line('u','Прочитай пример вслух и представь эту картинку.');
+        line('x',w.ex,lang);if(KG&&w.exr)line('u',w.exr);split(w);line('u','Прочитай пример вслух и представь эту картинку.');
         button('Дальше →',function(){i++;next()})})()}
 
     /* 3. применить: собрать фразу с каждым словом */
     function step3(){var q=(news.length?news:due.slice(0,N)).filter(function(w){return w.ex&&w.ex!=='—'}),i=0,again={};
       (function next(){
-        if(i>=q.length)return step4();
+        if(i>=q.length)return grammar();
         var w=q[i],words=w.ex.trim().split(/\s+/),g=gap(w);screen(3,'Применить · '+(i+1)+' из '+q.length);
         line('b',id(w),lang);line('u',w.ru);
-        function after(right){mark(w,right);line('x',w.ex,lang);
+        function after(right){mark(w,right);line('x',w.ex,lang);split(w);
           if(!right){line('u','Это слово вернётся завтра.');if(!again[id(w)]){again[id(w)]=1;q.splice(Math.min(i+4,q.length),0,w)}}
           button('Дальше →',function(){i++;next()}).focus()}
         if(words.length>=3&&words.length<=10){
@@ -116,7 +121,7 @@
     /* 4. диалог: реплики с пропусками, слова из сегодняшней пятёрки */
     function step4(){var q=(news.length?news:shuffle(due.slice())).filter(gap).slice(0,N);
       if(q.length<2)return step5();
-      screen(4,ko?'Вставь пропущенное':'Диалог · вставь пропущенное');
+      screen(KG?5:4,ko?'Вставь пропущенное':'Диалог · вставь пропущенное');
       var ASK=en?['So, what’s new?','Oh, really? Go on.','And what do you think?','Anything else?','Is that all?']
         :['Na, was gibt’s Neues?','Ach, wirklich? Erzähl weiter.','Und was meinst du dazu?','Noch etwas?','War das alles?'];
       var gaps=q.map(gap),slot=0,left=q.length,slots=[];
@@ -133,22 +138,23 @@
       pick(0)}
 
     /* 5. итог */
-    function step5(){screen(5,'Итог');var ks=Object.keys(result).concat(news.map(id).filter(function(k){return !(k in result)}));
+    function step5(){screen(KG?6:5,'Итог');var ks=Object.keys(result).concat(news.map(id).filter(function(k){return !(k in result)}));
       var good=ks.filter(function(k){return result[k]!==false}),bad=ks.filter(function(k){return result[k]===false});
       line('b','🎉 Занятие пройдено');
       if(good.length)line('x','✅ Без ошибок: '+good.join(', '));
       if(bad.length)line('x','🔁 Вернётся завтра: '+bad.join(', '));
       var t=today(),tm=Object.keys(S).filter(function(k){return S[k].d===t+1}).length;
       line('u','Завтра к повторению: '+tm+' сл.');
+      if(KG)line('u','🧩 Знайомих конструкцій: '+KG.known()+' із '+KG.G.length);
       cnt.textContent='Занятие на сегодня';button('Ещё одно занятие',start)}
 
     if(!due.length&&!news.length){line('b','На сегодня всё 🎉');return}
-    screen(1,'План на 10 минут');
+    screen(1,'План на '+(KG?12:10)+' минут');
     line('x','Долги: '+due.length+' · новых слов: '+news.length);
     if(all.length>MAXDEBT)line('u','Долгов накопилось '+all.length+': сегодня без новых слов.');
     button('Начать →',step1).focus()}
 
-  var b=el('button','rvb bt-main','📅 Занятие на сегодня');b.setAttribute('data-d',ko?'Долги, 5 новых слов, фразы, итог · 10 минут':'Долги, 5 новых слов, фразы, диалог, итог · 10 минут');
+  var b=el('button','rvb bt-main','📅 Занятие на сегодня');b.setAttribute('data-d',ko?'Долги, 5 новых слов, фразы, конструкция дня, итог · 12 минут':'Долги, 5 новых слов, фразы, диалог, итог · 10 минут');
   b.onclick=start;train.insertBefore(b,train.firstChild);
   window.DAY={start:start};
 })();

@@ -42,7 +42,7 @@
   function norm(s){var one=String(s||'').toLowerCase().trim();if(/^(something|somebody|someone)$/.test(one))return one;return String(s||'').toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das) /,'')}
   var MAP;
   function map(){if(MAP)return MAP;MAP={one:new Map(),many:new Map()};
-    W.forEach(function(w){var k=norm(en?w.en:w.de);if(!k)return;
+    W.forEach(function(w){var k=norm(en?w.en:w.de);if(en)k=k.replace(/-$/,'');if(!k)return;
       var p=k.split(' ');
       /* слово без уточнения в скобках важнее, чем «to take (a bus)» */
       if(p.length<2){var o=MAP.one.get(k);if(!o||(/\(/.test(en?o.en:o.de)&&!/\(/.test(en?w.en:w.de)))MAP.one.set(k,w)}
@@ -140,7 +140,7 @@
     return res}
   function analyse(text,out){
     var M=map(),tokens=(text.toLowerCase().replace(/[’ʼ]/g,"'").match(/\p{L}+(?:['-]\p{L}+)*/gu)||[]);
-    var found=new Set(),miss=[],seen={},fixed=[];
+    var found=new Set(),miss=[],seen={},fixed=[],latin=0;
     /* выражения ищем и по начальным формам: «given up» → give up */
     var forms=tokens.map(function(t){var f=window.SF_LEMMAS(t,lang);f.add(t);return f}),ph=new Set();
     forms.forEach(function(f,i){f.forEach(function(first){(M.many.get(first)||[]).forEach(function(c){
@@ -155,13 +155,14 @@
         if(!w&&STOP[base])return;
         if(!w&&!en)w=strong(base);
         if(!w)w=hyphen(base);
+        if(!w&&en)w=colloquial(base);
         if(!w&&!en)w=umlautPlural(base);
         if(!w&&!en){var tp=typo(base);if(tp){w=tp.w;fixed.push(tok+' → '+tp.as)}}
         if(!w&&!en)w=guess(base)}
       /* слово только с маленькой буквы — не существительное: «sein» это не «das Sein» */
       if(w&&!en&&/^(der|die|das) /.test(w.de)&&raw.indexOf(tok.charAt(0).toUpperCase()+tok.slice(1))<0&&raw.indexOf(tok)>=0){var v_=VFm.get(tok);w=v_||null;if(!w)return}
       if(!en&&/ge/.test(tok)){var p_=participle(tok);if(p_&&p_!==w)found.add(p_)}
-      if(w)found.add(w);else miss.push(tok)});
+      if(w)found.add(w);else if(ko&&(/[a-z]/.test(tok)||!/[가-힣]/.test(tok)))latin++;else if(ko&&/^([뚜두따라나빰둠붐]{2,}|[뚜두따라나빰둠붐](-[뚜두따라나빰둠붐])+|투모로우바이투게더|블랙핑크|뚜루룹바우)$/.test(tok))return;else miss.push(tok)});
     var words=Array.from(found),old=words.filter(function(w){return window.RV&&window.RV.known(en?w.en:w.de)});
     words=words.filter(function(w){return old.indexOf(w)<0});
     function pl(n,a,b,c){var m=n%100,d=n%10;return n+' '+(m>10&&m<15?c:d===1?a:d>1&&d<5?b:c)}
@@ -170,6 +171,7 @@
     if(phrases.length)h+='<div class="sh">Выражения · '+phrases.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+phrases.map(word).join('')+'</div>';
     if(words.length)h+='<div class="sh">Слова из текста · '+words.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+words.map(word).join('')+'</div>';
     out.innerHTML=h;
+    if(latin)out.insertBefore(el('p','m','Слова не на корейском пропущены: '+latin+'. Их можно разобрать в английском словаре.'),out.firstChild);
     if(fixed.length){var fx=el('p','m','✏️ Исправила написание: '+fixed.join(', '));out.insertBefore(fx,out.firstChild)}
     if(old.length){var more_=btn('👀 Показать знакомые слова ('+old.length+')',function(e){e.stopPropagation();more_.insertAdjacentHTML('afterend','<div class="glass-card" style="padding:.4rem 1.1rem">'+old.map(word).join('')+'</div>');more_.remove()},list);out.appendChild(more_)}
     var keys=phrases.concat(words).map(function(w){return en?w.en:w.de});
@@ -184,8 +186,12 @@
   /* arm-chair → armchair, flower-beds → flower bed */
   function hyphen(t){if(!en||t.indexOf('-')<0)return;var M=map(),w;
     [t.replace(/-/g,''),t.replace(/-/g,' ')].some(function(x){return [x,x.replace(/s$/,'')].some(function(y){return w=M.one.get(y)||(M.many.get(y.split(' ')[0])||[]).filter(function(c){return c[0].join(' ')===y}).map(function(c){return c[1]})[0]})});return w}
+  /* разговорное: slippin → slipping → slip, til → till */
+  function colloquial(t){var x=t==='til'?'till':/..in$/.test(t)?t+'g':t==='darlin'?'darling':'',M=map(),w=x&&M.one.get(x);
+    if(x&&!w)Array.from(window.SF_LEMMAS(x,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});return w}
   function lookup(tok){var h=hyphen(tok);if(h&&!map().one.get(tok))return h;var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base)||verbForms().get(tok)||(!en&&(M.one.get(tok.replace(/ss/g,'ß'))||strong(tok)));
     if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return ko?0:a.length-b.length}).some(function(l){return w=M.one.get(l)});
+    if(!w&&en)w=colloquial(base);
     if(!w&&!en)w=umlautPlural(base)||(typo(base)||{}).w;
     if(!w&&!en)w=guess(base);
     return w}

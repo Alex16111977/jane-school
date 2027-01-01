@@ -122,6 +122,9 @@ groups.texts = 'Слова из текстов и диалогов';
 const have = new Set(words.map(w => w.k)); let txt = merge(TXT).filter(w => !have.has(w.k));
 const lt = window.KO_FORMS(txt.map(w => w.k)); txt = txt.filter(w => !lt(w.k).some(x => x !== w.k && w.k.startsWith(x))); /* 균형을, 균형이 → только 균형 */
  words = words.concat(txt);
+/* слова, которых в jane-korea нет: она прислала их сама из своих текстов. Переводы лежат тут же */
+const EXTRA = JSON.parse(fs.readFileSync(path.join(ROOT, 'tools/ko-extra.json'), 'utf8')).filter(x => !words.some(w => w.k === x.k));
+words = words.concat(EXTRA.map(x => ({...x, src: 'extra', lit: ''}))); EXTRA.forEach(x => have.add(x.k));
 let phr = merge(PHR).filter(p => !have.has(p.k));
 
 /* темы: раздел → страницы проекта */
@@ -135,7 +138,7 @@ const used = [...new Set(words.map(w => w.g))]; for (const g of used) if (!top[g
 const G = Object.fromEntries(used.map(g => [g, groups[g] || g]));
 /* переводы на украинский и английский лежат в tools/ko-tr.json: слово → [украинский, английский, перевод примера, пометка или буквально].
    На экране: ru = украинский, eng = английский. Русский из проекта (rus) нужен только поиску. */
-const TRF = path.join(ROOT, 'tools/ko-tr.json'), UA = fs.existsSync(TRF) ? JSON.parse(fs.readFileSync(TRF, 'utf8')) : {w: {}, p: {}}, noTr = [];
+const TRF = path.join(ROOT, 'tools/ko-tr.json'), UA = fs.existsSync(TRF) ? JSON.parse(fs.readFileSync(TRF, 'utf8')) : {w: {}, p: {}}, noTr = []; EXTRA.forEach(x => UA.w[x.k] = [x.uk, x.eng, x.exr, x.note]);
 const ua = (kind, k) => UA[kind][k] || (noTr.push(k), null);
 const EW = words.map(w => { const u = ua('w', w.k), o = {en: w.k, ru: u ? u[0] : w.ru, g: w.g}; if (u) { o.eng = u[1]; o.rus = w.ru.replace(/\s*\(в книге[^)]*\)/g, ''); } w.ua = o.ru; if (w.rom) o.tr = w.rom; if (w.ex) o.ex = w.ex; const x = u ? u[2] : w.exr, n = u ? u[3] : w.note; if (w.exr && x) o.exr = x; if (w.note && n) o.note = n; return o; });
 const LEVELS = {}, EMO = {}; words.forEach(w => { if (w.lv) LEVELS[w.k] = LV[w.lv]; if (w.e) EMO[w.k] = w.e; });
