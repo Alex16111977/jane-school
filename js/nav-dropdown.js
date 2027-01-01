@@ -24,3 +24,9 @@
     });
     document.addEventListener('click', function () { closeAll(); });
 })();
+/* помнить вкладку после обновления страницы */
+(function () {
+    var me = document.currentScript, s = document.createElement('script');
+    s.src = (me ? me.src.replace(/nav-dropdown\.js.*$/, '') : 'js/') + 'keep-tab.js?v=1';
+    document.head.appendChild(s);
+})();
