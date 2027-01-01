@@ -71,7 +71,7 @@
     <script src="js/en-freq.js?v=1"></script>
     <script src="js/en-merge.js?v=1"></script>
     <script src="js/level.js?v=6"></script>
-    <script src="js/themes.js?v=5"></script>
+    <script src="js/themes.js?v=7"></script>
     <script src="js/review.js?v=18"></script>
     <script src="js/en-idioms.js?v=2"></script>
     <script src="js/en-sinn.js?v=1"></script>
@@ -107,7 +107,7 @@ function idiom(r){return '<div class="lr"><div lang="en">'+esc(r[0])+'<small>'+e
 function S_(v){var a=SF(v,/[äöüß]/.test(v)?'de':'en'),b=SF(v,'de');return function(t){return a(t)||b(t)}}
 function group(g){if(g.data)return g.data;
 var ru=new RegExp('(?<!\\p{L})(?:'+g[2]+')','iu'),seeds=g[3].split(' '),res={w:[],i:[]},a=[],b=[];
-W.forEach(function(w){var k=head(w);if(seeds.indexOf(k)>=0)a.push(w);else if(ru.test(w.ru||''))b.push(w)});
+W.forEach(function(w){var k=head(w);if(seeds.indexOf(k)>=0)a.push(w);else if(window.senseMatch(w,g[2],null))b.push(w)});
 b.sort(function(x,y){return head(x).split(' ').length-head(y).split(' ').length});res.w=a.concat(b);
 window.IDI.forEach(function(c){c[1].forEach(function(r){if(ru.test(r[3]||''))res.i.push(r)})});
 return g.data=res}
@@ -115,6 +115,11 @@ function paged(a,fn){var id='p'+Math.random().toString(36).slice(2);PG[id]={a:a,
 var NAMES={w:'Слова',i:'Идиомы'},R={w:word,i:idiom};
 function groupHtml(g){var r=group(g),out='';['w','i'].forEach(function(k){if(r[k].length)out+='<div class="sh">'+NAMES[k]+' · '+r[k].length+'</div>'+paged(r[k],R[k])});return out||'<p class="m">Пока пусто.</p>'}
 function groupList(a){return a.map(function(g){return det('🧩 '+esc(g[1]),function(){return groupHtml(g)})}).join('')}
+/* «Один перевод — разные слова»: по темам, пополняется вместе со словарём */
+function setRow(s){return det(esc(s.t)+' · '+s.w.length,function(){return s.w.map(word).join('')})}
+function autoSyn(words,v){var a=window.synSets((window.notMine||function(x){return x})(words));
+if(v){var low=v.toLowerCase();a=a.filter(function(s){return (' '+s.t).indexOf(' '+low)>=0||s.h['_'+low]});return a.length?'<div class="sh">Один перевод — разные слова · '+a.length+'</div>'+paged(a,setRow):''}
+return '<div class="sh">Один перевод — разные слова · '+a.length+'</div>'+window.themeTree(a,window.EW_GROUPS).map(function(t){var all=t[1].reduce(function(p,x){return p.concat(x[1])},[]).sort(function(x,y){return x.t.localeCompare(y.t)});return det(esc(t[0])+' · '+all.length,function(){return paged(all,setRow)})}).join('')}
 function groupsFor(v){var low=v.toLowerCase().replace(/^to /,''),st=low.length>4?low.slice(0,-2):low;
 return window.SINN.filter(function(g){return (' '+g[1].toLowerCase().replace(/·/g,' ')).indexOf(' '+st)>=0||g[3].split(' ').indexOf(low)>=0||new RegExp('^(?:'+g[2]+')','iu').test(low)})}
 function found(v){var t=S_(v),low=v.toLowerCase().replace(/^to /,''),rank=[[],[],[],[],[],[],[],[]],res={w:[],i:[]};
@@ -125,7 +130,7 @@ rank[k===low||k.split(' / ').indexOf(low)>=0?0:k.indexOf(low)===0?1:tr.indexOf(l
 window.IDI.forEach(function(c){c[1].forEach(function(r){if(t(r.join(' ')))res.i.push(r)})});
 return res}
 var cache,cv,lim={},LIM={w:30,i:15};
-function results(v){if(tab==='m'){var gs=groupsFor(v);cnt.textContent='Групп по смыслу: '+gs.length;return groupList(gs)||'<p>Такой группы нет. Нажмите «Всё», чтобы искать по всем словам.</p>'}
+function results(v){if(tab==='m'){var gs=groupsFor(v);cnt.textContent='Групп по смыслу: '+gs.length;return groupList(gs)+autoSyn(LV.words(),v)||'<p>Такой группы нет. Нажмите «Всё», чтобы искать по всем словам.</p>'}
 if(v!==cv){cv=v;cache=foundAll(v);lim={}}
 var keys=tab==='all'?['w','i']:[tab],html='',total=0;
 keys.forEach(function(k){var a=cache[k];total+=a.length;if(!a.length)return;var n=lim[k]||(tab==='all'?LIM[k]:LIM[k]*4);
@@ -137,7 +142,7 @@ function browse(){var html='';cnt.textContent=W.length+' слов · '+NI+' ид
 var LW=LV.words();if(LV.cur()&&(tab==='all'||tab==='w'))cnt.textContent='Уровень '+LV.cur()+': '+LW.length+' слов';
 if(tab==='all'&&LV.cur())return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(LW,word)+'</div>';
 if(tab==='all')return '';
-if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])})}
+if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])});html+=autoSyn(LW)}
 if(tab==='w'){window.themeTree((window.notMine||function(a){return a})(LW),window.EW_GROUPS).forEach(function(t){html+=det(esc(t[0])+' · '+t[2],function(){return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})})}
 if(tab==='i')window.IDI.forEach(function(c){html+=det(esc(c[0])+' · '+c[1].length,function(){return c[1].map(idiom).join('')})});
 return html}

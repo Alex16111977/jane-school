@@ -233,17 +233,108 @@
   /* ── показ ── */
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   function short(w){return String(w.ru).split(/[;]/)[0]}
+  /* как из словарной формы получилось слово: шаги пишем, только если собранная форма совпала с той, что в фразе */
+  function jong(c){return (c.charCodeAt(0)-44032)%28}
+  function withJong(c,n){return String.fromCharCode(c.charCodeAt(0)-jong(c)+n)}
+  function modForm(base,text){var st=base.slice(0,-1),last=st.slice(-1),head=st.slice(0,-1),J=jong(last),out=[],bare=head+withJong(last,0);
+    function add(f,kind,how){out.push({f:f,kind:kind,how:how})}
+    if(J===8)add(bare+'는','는','ㄹ перед ㄴ випадає: '+bare+' + 는');else add(st+'는','는',st+' + 는');
+    add(st+'던','던',st+' + 던');
+    [['ㄴ',4,'은','운'],['ㄹ',8,'을','울']].forEach(function(k){var n=k[0],code=k[1],full=k[2],u=k[3];
+      if(J===0)add(head+withJong(last,code),n,'основа на голосний: '+n+' пишеться знизу складу '+last);
+      else if(J===8)add(head+withJong(last,code),n,(code===4?'ㄹ випадає: '+bare+' + ㄴ':'основа вже на ㄹ, нічого не додається'));
+      else{add(st+full,n,'основа на приголосний: '+st+' + '+full);
+        if(J===17)add(bare+u,n,'ㅂ перед голосним перетворюється на 우: '+bare+'우, потім + '+n);
+        if(J===7)add(head+withJong(last,8)+full,n,'ㄷ перед голосним стає ㄹ: '+head+withJong(last,8)+' + '+full);
+        if(J===19)add(bare+full,n,'ㅅ перед голосним випадає: '+bare+' + '+full);
+        if(J===27)add(head+withJong(last,code),n,'ㅎ випадає: '+bare+' + '+n)}});
+    return out.filter(function(x){return x.f===text})[0]||null}
+  /* объяснение для любой формы: что взяли, что прибавили и почему именно так */
+  var VOW='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
+  function isHan(c){var n=(c||'').charCodeAt(0)-44032;return n>=0&&n<=11171}
+  function vow(c){return VOW[((c.charCodeAt(0)-44032)%588)/28|0]}
+  function withVow(c,v){var n=c.charCodeAt(0)-44032;return String.fromCharCode(44032+(n/588|0)*588+VOW.indexOf(v)*28+n%28)}
+  function bright(v){return 'ㅏㅗㅑ'.indexOf(v)>=0}
+  /* основа + 아/어: все возможные результаты с объяснением */
+  function infForms(st){
+    var last=st.slice(-1),head=st.slice(0,-1),J=jong(last),v=vow(last),out=[];
+    function add(f,how){out.push({f:f,how:how})}
+    if(last==='하'){add(head+'해','하 + 여 завжди стає 해');return out}
+    if(last==='르'&&head){var p=head.slice(-1),a=bright(vow(p))?'라':'러';add(head.slice(0,-1)+withJong(p,8)+a,'особливе 르: ㅡ випадає, а ㄹ подвоюється')}
+    var A=bright(v)?'아':'어',why=bright(v)?'(бо в основі голосний '+v+')':'(бо в основі не ㅏ і не ㅗ)';
+    if(J===0){
+      if(v==='ㅏ'||v==='ㅓ'||v==='ㅕ'||v==='ㅐ'||v==='ㅔ')add(st,st+' + '+A+' '+why+': два голосні зливаються в один');
+      var fuse={'ㅗ':'ㅘ','ㅜ':'ㅝ','ㅣ':'ㅕ','ㅚ':'ㅙ'}[v];
+      if(fuse)add(head+withVow(last,fuse),st+' + '+A+' '+why+': '+v+' + '+(bright(v)?'ㅏ':'ㅓ')+' = '+fuse);
+      if(v==='ㅡ'){var pv=head?vow(head.slice(-1)):'ㅓ',nv=bright(pv)?'ㅏ':'ㅓ';add(head+withVow(last,nv),'ㅡ перед 아/어 випадає, замість нього '+nv)}
+      add(st+A,st+' + '+A+' '+why);
+    }else{
+      add(st+A,st+' + '+A+' '+why);
+      var bare=head+withJong(last,0);
+      if(J===17){var wa=st==='돕'||st==='곱'?'와':'워';add(bare+wa,'ㅂ перед голосним стає 우: '+bare+'우 + 어')}
+      if(J===7)add(head+withJong(last,8)+A,'ㄷ перед голосним стає ㄹ, потім + '+A);
+      if(J===19)add(bare+A,'ㅅ перед голосним випадає, потім + '+A);
+      if(J===27){var e=withVow(withJong(last,0),v==='ㅑ'?'ㅒ':'ㅐ');add(head+e,'ㅎ випадає, а голосний з 아/어 зливається в ㅐ')}
+    }
+    return out}
+  function verbSteps(st,text){
+    var i,F=infForms(st),x,f,h,past,rest;
+    var from=st+'다 → прибери 다 → '+st+' → ';
+    for(i=0;i<F.length;i++){x=F[i];f=x.f;h=f.slice(0,-1);past=h+withJong(f.slice(-1),20);
+      if(jong(f.slice(-1))===0&&text.indexOf(past)===0){rest=text.slice(past.length);return from+x.how+' = '+f+' → знизу ㅆ (минулий час): '+past+(rest?' → + '+rest+' = '+text:'')}}
+    for(i=0;i<F.length;i++){x=F[i];f=x.f;
+      if(text.indexOf(f)===0&&(f!==st||/^($|요|서|도|야|라)/.test(text.slice(f.length)))){rest=text.slice(f.length);return from+x.how+' = '+f+(rest?' → + '+rest+' = '+text:'')}}
+    var last=st.slice(-1),head=st.slice(0,-1),J=jong(last);
+    if(text.indexOf(st)===0){rest=text.slice(st.length);if(!rest)return '';
+      return from+'+ '+rest+' = '+text+(/^[으을은음]/.test(rest)&&J?' (після приголосного потрібна сполучна ㅡ)':' (основа не змінюється)')}
+    var c=text.charAt(head.length);
+    if(text.indexOf(head)!==0||!isHan(c))return '';
+    var base=head+c,tail=text.slice(base.length),n=jong(c),bare=head+withJong(last,0),end={4:'ㄴ',8:'ㄹ',16:'ㅁ',17:'ㅂ'}[n];
+    if(end&&withJong(c,0)===withJong(last,0)&&(J===0||J===8||J===27))
+      return from+(J===8?'ㄹ випадає: '+bare+' → ':J===27?'ㅎ випадає: '+bare+' → ':'')+end+' пишеться знизу складу: '+base+(tail?' → + '+tail+' = '+text:'');
+    if(J===8&&c===withJong(last,0))return from+'ㄹ випадає: '+bare+' → + '+tail+' = '+text;
+    if(J===17&&c===withJong(last,0)&&tail){var u=tail.charAt(0);if(isHan(u)&&(vow(u)==='ㅜ'))return from+'ㅂ перед голосним стає 우: '+bare+'우 → + закінчення = '+text}
+    return ''}
+  var PAIR={obj:['을','를'],subj:['이','가'],topic:['은','는'],and:['과','와','이랑','랑'],to:['으로','로'],cop:['이에요','예요','이야','야','입니다']};
+  function partSteps(base,tail){
+    var out=[],cur=base;
+    tail.forEach(function(s){var c=cur.slice(-1),why='';
+      if(isHan(c)){var J=jong(c),cons='після приголосного (унизу складу '+c+' є буква)',vo='після голосного (унизу складу '+c+' порожньо)';
+        if(/^(을|이|은|과|이랑|이에요|이야)$/.test(s))why=cons+' ставиться '+s;
+        else if(/^(를|가|는|와|랑|예요|야)$/.test(s))why=vo+' ставиться '+s;
+        else if(s==='으로')why=cons+' ставиться 으로';
+        else if(s==='로')why=(J===8?'після ㄹ':vo)+' ставиться 로';
+        else why=s+' приєднується без змін'}
+      out.push(cur+' + '+s+' = '+(cur+s)+(why?': '+why:''));cur+=s});
+    return out}
+  function explain(p){
+    var t=p.text.split(' ')[0],b=p.base;if(!p.w||!b)return [];
+    if(/다$/.test(b)){if(b===t)return [];var r=verbSteps(b.slice(0,-1),t);return r?[r]:[]}
+    if(b===t)return [];
+    var q=t.slice(b.length);
+    if(t.indexOf(b)===0&&/^[하해할한합했]/.test(q)){var r2=verbSteps(b+'하',t);return r2?[b+' + 하다 = '+b+'하다',r2]:[]}
+    if(p.tail&&p.tail.length&&t===b+p.tail.join(''))return partSteps(b,p.tail);
+    return []}
   /* фраза с подсвеченной конструкцией */
   function marked(text,focus,id,tr){var d=el('span');d.lang='ko';var ps=parse(text,focus,tr),hit={};
     ps.forEach(function(p){if(p.g.indexOf(id)>=0)for(var i=p.from;i<=p.to;i++)hit[i]=1});
     ps.toks.forEach(function(t,i){if(i)d.append(' ');d.appendChild(el(hit[i]?'mark':'span',hit[i]?'kg-m':'',t.raw))});return d}
   function breakdown(w,day){var box=el('div','kg'),S=read(KEY),ps=parse(w.ex,w.en,w.exr),first=null;
-    ps.forEach(function(p){if(!p.w&&!p.g.length&&!p.un)return;
+    ps.forEach(function(p,n){if(!p.w&&!p.g.length&&!p.un)return;
       var r=el('div','kg-r'),a=el('b','',p.text),b=el('div');a.lang='ko';r.appendChild(a);r.appendChild(b);
       if(p.w&&!p.only){var l=el('div');if(p.base!==p.text){var s=el('span','kg-b',p.base);s.lang='ko';l.appendChild(s);l.append(' ')}l.append(short(p.w)+(p.alt?' — або '+p.alt.en+': '+short(p.alt):''));b.appendChild(l)}
       if(p.un)b.appendChild(el('div','kg-n','цього слова у словнику поки немає'));
-      p.g.forEach(function(id){var g=ID[id],c=el('div','kg-g');var k=el('span','kg-k',g.t);k.lang='ko';c.appendChild(k);c.append(' '+g.m+(S[id]?' ✓':''));b.appendChild(c);
+      var verb=p.w&&/다$/.test(p.base||'')&&p.base!==p.text,one=p.text.indexOf(' ')<0,done=false;
+      p.g.forEach(function(id){var g=ID[id],c=el('div','kg-g'),m=id==='mod'&&verb&&one?modForm(p.base,p.text):null,t=g.t,mean=g.m;
+        if(m){done=true;t='-'+m.kind;
+          var adj=/(ий|ій)($|[,;( ])/.test(short(p.w));
+          mean=m.kind==='던'?'те, що робили раніше (і, можливо, не закінчили): «котрий робив…»':m.kind==='ㄹ'?'те, що ще буде або треба зробити: «котрий буде…»':m.kind==='는'?'дія відбувається зараз чи зазвичай: «котрий робить…»':adj?'яка ознака? («який?») — стоїть перед іменником':'дія вже відбулася: «котрий зробив…»'}
+        var k=el('span','kg-k',t);k.lang='ko';c.appendChild(k);c.append(' '+mean+(S[id]?' ✓':''));b.appendChild(c);
+        if(m){var nx=ps[n+1];
+          b.appendChild(el('div','kg-n',p.base+' → прибери 다 → '+p.base.slice(0,-1)+' → '+m.how+' → '+p.text));
+          if(nx&&nx.w&&!p.end)b.appendChild(el('div','kg-n','описує наступне слово: '+nx.text+' — '+short(nx.w)))}
         if(id===day||(first!==day&&(!first||S[first]&&!S[id])))first=id});
+      if(!done)explain(p).forEach(function(x){b.appendChild(el('div','kg-n',x))});
       box.appendChild(r)});
     box.onclick=function(e){e.stopPropagation()}; /* нажатие внутри разбора не закрывает карточку */
     if(first)box.appendChild(el('div','kg-h','💡 '+ID[first].h));

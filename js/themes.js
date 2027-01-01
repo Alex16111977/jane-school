@@ -43,3 +43,25 @@ window.pickNew=function(pool,n,lang,key){
   try{localStorage.setItem(LS,JSON.stringify(list))}catch(e){}
   return out;
 };
+/* синонимы сами: слова с одним и тем же первым переводом и одной части речи. Считается по всему словарю, поэтому новые слова попадают сюда без правок */
+function synHead(w){return String(window.DW?w.de:w.en).split(' / ')[0].replace(/\([^)]*\)/g,'').replace(/\s*\+.*/,'').trim()}
+/* глагол? немецкий: с маленькой буквы и есть слово на -n, корейский на 다; у английского по виду не понять */
+function synVerb(h){return /다$/.test(h)||/^(?!(der|die|das) )[a-zäöü].*(en|ern|eln|tun|sein)( |$)/.test(h)&&!/[가-힣]/.test(h)}
+function synTr(w){return String(w.ru||'').replace(/\([^)]*\)/g,'').split(/[,;\/]/).map(function(t){return t.replace(/\s+/g,' ').trim().toLowerCase()})}
+window.synSets=function(words){
+  var M={},out=[],seen={};
+  words.forEach(function(w){var t=synTr(w)[0],h=synHead(w);
+    if(!t||t.length<3||t==='undefined'||t.split(' ').length>3)return;
+    var id=t+'|'+synVerb(h),s=M[id]||(M[id]={t:t,w:[],h:{}}),k='_'+h.toLowerCase();
+    if(!s.h[k]){s.h[k]=1;s.w.push(w)}});
+  Object.keys(M).forEach(function(k){var s=M[k];if(s.w.length<2||s.w.length>30)return;
+    var id=Object.keys(s.h).sort().join('|');if(!seen[id]){seen[id]=1;s.g=s.w[0].g;out.push(s)}});
+  return out.sort(function(a,b){return a.t.localeCompare(b.t)});
+};
+/* слово в группу по смыслу: перевод начинается с нужного и он короткий (не идиома и не объяснение);
+   в группу глаголов берём только глаголы (verbs=null: по виду слова не отличить, английский) */
+window.senseMatch=function(w,prefixes,verbs){
+  var re=new RegExp('^(?:'+prefixes+')','iu');
+  if(verbs&&!synVerb(synHead(w)))return false;
+  return synTr(w).slice(0,2).some(function(t){return t.split(' ').length<=2&&re.test(t)});
+};

@@ -77,7 +77,7 @@
     <script src="js/dict-merge.js?v=4"></script>
     <script src="js/level.js?v=6"></script>
     <script src="js/de-register.js?v=1"></script>
-    <script src="js/themes.js?v=5"></script>
+    <script src="js/themes.js?v=7"></script>
     <script src="js/review.js?v=18"></script>
     <script src="js/de-sinn.js?v=2"></script>
     <script>
@@ -106,7 +106,7 @@ var PRE=/^(ab|an|auf|aus|bei|ein|mit|nach|vor|zu|zurück|weg|los|hin|her|um|übe
 function group(g){if(g.data)return g.data;
 var ua=new RegExp('(?<!\\p{L})(?:'+g[2]+')','iu'),seeds=g[3].split(' '),low=seeds.map(function(x){return x.toLowerCase()});
 var res={w:[],s:[],l:[],k:[]},a=[],b=[];
-W.forEach(function(w){var k=head(w),seed=low.indexOf(k)>=0;if(seed)a.push(w);else if(ua.test(w.ru||''))b.push(w)});
+W.forEach(function(w){var k=head(w),seed=low.indexOf(k)>=0;if(seed)a.push(w);else if(window.senseMatch(w,g[2],/^[a-zäöü]+n$/.test(seeds[0])))b.push(w)});
 b.sort(function(x,y){return head(x).split(' ').length-head(y).split(' ').length});res.w=a.concat(b);
 var ts=seeds.map(function(x){return SF(x)}),forms=function(t){t=t.toLowerCase();return ts.some(function(f,i){return low[i].length>3&&f(t)})};
 window.SATZ.forEach(function(c){c.s.forEach(function(x){if(forms(x[0]))res.s.push(x)})});
@@ -119,6 +119,11 @@ out+='<div class="sh">'+NAMES[k]+' · '+a.length+'</div>';
 if(k==='k')out+=a.map(function(c){return det(esc(c[0]),function(){return cardBody(c)})}).join('');else out+=paged(a,R[k])});return out||'<p class="m">Пока пусто.</p>'}
 function groupList(list_,open){return list_.map(function(g){return det('🧩 '+esc(g[1]),function(){return groupHtml(g)})}).join('')}
 /* набрали «висеть», «вішати» или hängen → показать подходящие группы */
+/* «Один перевод — разные слова»: по темам, пополняется вместе со словарём */
+function setRow(s){return det(esc(s.t)+' · '+s.w.length,function(){return s.w.map(word).join('')})}
+function autoSyn(words,v){var a=window.synSets((window.notMine||function(x){return x})(words));
+if(v){var low=v.toLowerCase();a=a.filter(function(s){return (' '+s.t).indexOf(' '+low)>=0||s.h['_'+low]});return a.length?'<div class="sh">Один перевод — разные слова · '+a.length+'</div>'+paged(a,setRow):''}
+return '<div class="sh">Один перевод — разные слова · '+a.length+'</div>'+window.themeTree(a,window.DW_GROUPS).map(function(t){var all=t[1].reduce(function(p,x){return p.concat(x[1])},[]).sort(function(x,y){return x.t.localeCompare(y.t)});return det(esc(t[0])+' · '+all.length,function(){return paged(all,setRow)})}).join('')}
 function groupsFor(v){var low=v.toLowerCase(),st=low.length>4?low.slice(0,-2):low;
 return window.SINN.filter(function(g){return (' '+g[1].toLowerCase().replace(/·/g,' ')).indexOf(' '+st)>=0||g[3].toLowerCase().split(' ').indexOf(low)>=0||new RegExp('^(?:'+g[2]+')','iu').test(low)})}
 var FM;
@@ -142,7 +147,7 @@ window.LEB.forEach(function(s){s.b.forEach(function(b){if(b.r)b.r.forEach(functi
 window.WK.forEach(function(c){var title=t(c[0]);if(title||t(c[1]))res.k[title?'unshift':'push'](c)});
 return res}
 var NAMES={w:'Слова',s:'Предложения',l:'Как говорят вживую',k:'Подробные карточки'},R={w:word,s:sent,l:lrow},cache,cv;
-function results(v){if(tab==='m'){var gs=groupsFor(v);cnt.textContent='Групп по смыслу: '+gs.length;return groupList(gs)||'<p>Такой группы нет. Нажмите «Всё», чтобы искать по всем словам.</p>'}
+function results(v){if(tab==='m'){var gs=groupsFor(v);cnt.textContent='Групп по смыслу: '+gs.length;return groupList(gs)+autoSyn(LV.words(),v)||'<p>Такой группы нет. Нажмите «Всё», чтобы искать по всем словам.</p>'}
 if(v!==cv){cv=v;cache=foundAll(v);lim={}}
 var keys=tab==='all'?['w','s','l','k']:[tab],html='',total=0;
 keys.forEach(function(k){var a=cache[k];total+=a.length;if(!a.length)return;var n=lim[k]||(tab==='all'?LIM[k]:LIM[k]*4);
@@ -157,7 +162,7 @@ cnt.textContent=W.length+' слов · '+window.SATZ.reduce(function(n,c){return
 var LW=LV.words();if(LV.cur()&&(tab==='all'||tab==='w'))cnt.textContent='Уровень '+LV.cur()+': '+LW.length+' слов';
 if(tab==='all'&&LV.cur())return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(LW,word)+'</div>';
 if(tab==='all')return '';
-if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])})}
+if(tab==='m'){var last='';window.SINN.forEach(function(g){if(g[0]!==last){last=g[0];html+='<div class="sh">'+esc(last)+'</div>'}html+=groupList([g])});html+=autoSyn(LW)}
 if(tab==='w'){window.themeTree((window.notMine||function(a){return a})(LW),window.DW_GROUPS).forEach(function(t){html+=det(esc(t[0])+' · '+t[2],function(){return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})})}
 if(tab==='s')window.SATZ.forEach(function(c){html+=det(esc(c.t)+' · '+c.s.length,function(){return c.s.map(sent).join('')})});
 if(tab==='l')window.LEB.forEach(function(s){html+=det(esc(s.t),function(){return lebBody(s)})});
