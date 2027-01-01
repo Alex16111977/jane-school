@@ -59,13 +59,13 @@
         <div id="list"></div>
     </div>
     <script src="js/en-emoji.js?v=293"></script>
-    <script src="js/en-def.js?v=294"></script>
-    <script src="js/en-words-everything.js?v=318"></script>
+    <script src="js/en-def.js?v=314"></script>
+    <script src="js/en-words-everything.js?v=338"></script>
     <script src="js/en-forms.js?v=6"></script>
     <script src="js/de-forms.js?v=110"></script>
-    <script src="js/search-forms.js?v=5"></script>
+    <script src="js/search-forms.js?v=7"></script>
     <script src="js/en-notes.js?v=1"></script>
-    <script src="js/en-levels.js?v=296"></script>
+    <script src="js/en-levels.js?v=316"></script>
     <script src="js/en-media.js?v=39"></script>
     <script src="js/en-freq.js?v=1"></script>
     <script src="js/en-merge.js?v=1"></script>
@@ -125,7 +125,7 @@ window.IDI.forEach(function(c){c[1].forEach(function(r){if(t(r.join(' ')))res.i.
 return res}
 var cache,cv,lim={},LIM={w:30,i:15};
 function results(v){if(tab==='m'){var gs=groupsFor(v);cnt.textContent='Групп по смыслу: '+gs.length;return groupList(gs)||'<p>Такой группы нет. Нажмите «Всё», чтобы искать по всем словам.</p>'}
-if(v!==cv){cv=v;cache=found(v);lim={}}
+if(v!==cv){cv=v;cache=foundAll(v);lim={}}
 var keys=tab==='all'?['w','i']:[tab],html='',total=0;
 keys.forEach(function(k){var a=cache[k];total+=a.length;if(!a.length)return;var n=lim[k]||(tab==='all'?LIM[k]:LIM[k]*4);
 html+='<div class="sh">'+NAMES[k]+' · '+a.length+'</div><div class="glass-card" style="padding:.4rem 1.1rem">'+a.slice(0,n).map(R[k]).join('')+'</div>';
@@ -149,7 +149,19 @@ var LV=window.Level({words:W,key:function(w){return w.en},after:$('tabs'),change
 function freq(){var a=window.freqWords(LV.words());cnt.textContent='Часто повторяются: '+a.length+' слов. Число у 🔥 показывает, в скольких песнях встретилось';return '<div class="glass-card" style="padding:.4rem 1.1rem">'+paged(a,word)+'</div>'}
 function media(){var a=(window.notMine||function(a){return a})(LV.words()).filter(function(w){return (window.MEDIA||{})[w.en]}).reverse();cnt.textContent='Из видео и песен: '+a.length+' слов (по темам, внутри сначала новые)';return window.themeTree(a,window.EW_GROUPS).map(function(t){return det(esc(t[0])+' · '+t[2],function(){
 return t[1].length===1?paged(t[1][0][1],word):t[1].map(function(x){return det(esc(x[0])+' · '+x[1].length,function(){return paged(x[1],word)})}).join('')})}).join('')}
-function draw(){B=[];PG={};var v=q.value.trim();list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():tab==='v'?media():tab==='f'?freq():v.length>1?results(v):browse()}
+/* «verlor,», »Was?«, Hmm… → без знаков по краям */
+function clean(s){return String(s).replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N})]+$/gu,'')}
+/* вставили список через запятую и целиком такого нет → ищем каждое слово отдельно */
+/* набрали форму (verlor, mitbekam) → само слово первым */
+function lead(res,x){var w=window.LOOKUP&&x.indexOf(' ')<0&&window.LOOKUP(x.toLowerCase());
+if(w){res.w=[w].concat(res.w.filter(function(o){return o!==w}))}return res}
+function foundAll(v){var res=found(v),parts=v.split(/\s*[,;\n.!?…]+\s*/).map(clean).filter(function(x){return x.length>1});
+if(parts.length<2)return lead(res,v);
+if(res.w.length&&!/[,;\n]/.test(v))return res;
+Object.keys(res).forEach(function(k){res[k]=[]});
+parts.slice(0,60).forEach(function(x){lead(found(x),x).w.slice(0,1).forEach(function(w){if(res.w.indexOf(w)<0)res.w.push(w)})});
+return res}
+function draw(){B=[];PG={};var v=clean(q.value);list.innerHTML=tab==='p'?RV.screen(cnt):tab==='r'?random():tab==='v'?media():tab==='f'?freq():v.length>1?results(v):browse()}
 function mark(){[].forEach.call($('tabs').querySelectorAll('button'),function(b){b.classList.toggle('on',b.dataset.t===tab)})}
 list.addEventListener('toggle',function(e){var d=e.target;if(d.open&&d.lastChild.innerHTML==='')d.lastChild.innerHTML=B[d.dataset.i]()},true);
 list.onclick=function(e){var b=e.target;if(!b.classList.contains('more'))return;
@@ -170,7 +182,7 @@ draw();RV.badge();
     <script src="js/copy.js?v=5"></script>
     <script src="js/search-box.js?v=8"></script>
     <script src="js/dict-reverse.js?v=16"></script>
-    <script src="js/dict-extras.js?v=28"></script>
+    <script src="js/dict-extras.js?v=36"></script>
     <script src="js/dict-folders.js?v=29"></script>
     <script src="js/en-colloc.js?v=2"></script>
     <script src="js/colloc-quiz.js?v=6"></script>

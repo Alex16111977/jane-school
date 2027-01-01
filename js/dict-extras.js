@@ -39,7 +39,7 @@
     list.appendChild(res);list.appendChild(text_);list.appendChild(out);t.focus()},row);
   var STOP={};(en?'a an the i you he she it we they me him her us them my your his its our their is am are was were be been do does did to of in on at for and or but not no so if as this that these those there here with from by s t re ve ll m d don'
     :'der die das den dem des ein eine einen einem einer eines ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihn ihnen mein dein sein unser und oder aber nicht kein zu in im an am auf für von vom zum zur mit bei aus als wie so ist sind war waren hat habe hast haben hatte hatten').split(' ').forEach(function(x){STOP[x]=1});
-  function norm(s){return String(s||'').toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das) /,'')}
+  function norm(s){var one=String(s||'').toLowerCase().trim();if(/^(something|somebody|someone)$/.test(one))return one;return String(s||'').toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das) /,'')}
   var MAP;
   function map(){if(MAP)return MAP;MAP={one:new Map(),many:new Map()};
     W.forEach(function(w){var k=norm(en?w.en:w.de);if(!k)return;
@@ -53,7 +53,15 @@
     if(!en)W.forEach(function(w){if(w.de.indexOf(', ')<0)return;var k=norm(w.de.split(', ')[0]).replace(/^sich /,'');if(k&&k.indexOf(' ')<0&&!MAP.one.has(k))MAP.one.set(k,w)});
     return MAP}
   /* немецкая форма → возможные начальные: окончания, степени сравнения, спряжение, причастия, умлаут */
-  var IRR={umgib:'umgeben',vornimmst:'vornehmen',vornimmt:'vornehmen',nimmst:'nehmen',nimmt:'nehmen',denselben:'derselbe',dasselbe:'derselbe',dieselbe:'derselbe',gefolgsleute:'gefolgsmann',gefolgsleuten:'gefolgsmann',shetlands:'shetlandinseln',orkneys:'orkneyinseln'};
+  var IRR={anriefe:'anrufen',unterbrich:'unterbrechen',mitbekam:'mitbekommen',ausgeschüttet:'ausschütten',marshmellows:'marshmallow',marshmellow:'marshmallow',herwanderte:'herwandern',nu:'nu',entgegengeschleudert:'entgegenschleudern',vergiss:'vergessen',"geht's":'gehen',"hab's":'haben',bestürzten:'bestürzt',gekleidet:'kleiden',schüttete:'schütten',ungeheures:'ungeheuer',umgib:'umgeben',vornimmst:'vornehmen',vornimmt:'vornehmen',nimmst:'nehmen',nimmt:'nehmen',denselben:'derselbe',dasselbe:'derselbe',dieselbe:'derselbe',gefolgsleute:'gefolgsmann',gefolgsleuten:'gefolgsmann',shetlands:'shetlandinseln',orkneys:'orkneyinseln'};
+  /* прошедшее время сильных глаголов: с приставкой или без (zusammenbrach → zusammenbrechen, verlor → verlieren) */
+  var STRONG={};('ging gehen,kam kommen,nahm nehmen,gab geben,sah sehen,stand stehen,fand finden,rief rufen,lief laufen,fiel fallen,hielt halten,ließ lassen,zog ziehen,trug tragen,fuhr fahren,schlug schlagen,sprach sprechen,brach brechen,traf treffen,warf werfen,half helfen,starb sterben,trat treten,schrieb schreiben,blieb bleiben,stieg steigen,schwieg schweigen,trieb treiben,rieb reiben,griff greifen,riss reißen,biss beißen,schnitt schneiden,ritt reiten,schloss schließen,schoss schießen,goss gießen,floss fließen,flog fliegen,floh fliehen,bot bieten,lor lieren,saß sitzen,lag liegen,bat bitten,aß essen,las lesen,vergaß vergessen,sang singen,sank sinken,sprang springen,trank trinken,schwand schwinden,zwang zwingen,klang klingen,gann ginnen,schwamm schwimmen,dachte denken,brachte bringen,kannte kennen,nannte nennen,rannte rennen,sandte senden,wandte wenden,wusste wissen,tat tun,schuf schaffen,wuchs wachsen,wusch waschen,hieb hauen,hing hängen,fing fangen,schien scheinen,mied meiden,lieh leihen,pfiff pfeifen,glitt gleiten,litt leiden,strich streichen,wich weichen,glich gleichen,schlich schleichen').split(',').forEach(function(x){var f=x.split(' ');STRONG[f[0]]=f[1]});
+  var PREFIX=/^(zusammen|auseinander|entgegen|herunter|hinunter|zurück|weiter|vorbei|wieder|durch|statt|unter|über|fort|heim|nach|teil|fest|auf|aus|bei|ein|emp|ent|her|hin|los|mit|vor|weg|zer|ver|be|er|ge|um|an|ab|zu|da)?(.+)$/;
+  function strong(t){var m=t.match(PREFIX);if(!m)return;var M=map().one;
+    var tries=[[m[1]||'',m[2]],['',t]];
+    for(var i=0;i<tries.length;i++){var pre=tries[i][0],r=tries[i][1];
+      var ends=[r,r.replace(/(en|st|t|e)$/,'')];
+      for(var j=0;j<ends.length;j++){var inf=STRONG[ends[j]];if(inf&&M.has(pre+inf))return M.get(pre+inf)}}}
   function guess(t){var out=[],M=map().one;if(IRR[t])out.push(IRR[t]);
     function plain(x){return x.replace(/ä/g,'a').replace(/ö/g,'o').replace(/ü/g,'u')}
     function add(x){if(x.length>1){out.push(x);if(/[äöü]/.test(x)){out.push(x.replace(/[äöü](?=[^äöü]*$)/,plain));out.push(plain(x))}}}
@@ -86,7 +94,7 @@
   /* опечатки: сначала известные, потом одна-две типичные замены (двойная буква, d/t, h, ie, ß, умлаут) */
   var TYPO={eigendlich:'eigentlich',garnicht:'gar nicht',jamals:'jemals',meind:'meint',befohr:'bevor',augefallen:'aufgefallen',aufeinmal:'auf einmal',
     endchuldigt:'entschuldigt',entspand:'entspannt',vertig:'fertig',singel:'single',wehsen:'wesen',wixer:'wichser',wixern:'wichser',geschokt:'geschockt',feinfülieger:'feinfühlig',kurtz:'kurz',tema:'thema',gefahern:'gefahren',bettrift:'betrifft',beileufig:'beiläufig'};
-  function exact(t){var M=map(),w=M.one.get(t)||verbForms().get(t);
+  function exact(t){var M=map(),w=M.one.get(t)||verbForms().get(t)||(!en&&strong(t));
     if(!w)Array.from(window.SF_LEMMAS(t,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});return w}
   var RULES=[[/(\p{L})\1/u,'$1'],[/([bdfgklmnprst])/,'$1$1'],[/d/,'t'],[/t$/,'d'],[/ie/,'i'],[/i/,'ie'],[/([aeouäöü])h/,'$1'],[/([aeouäöü])/,'$1h'],[/ss/,'ß'],[/ß/,'ss'],[/a/,'ä'],[/o/,'ö'],[/u/,'ü'],[/tz/,'z'],[/ck/,'k'],[/k/,'ck'],[/v/,'f'],[/f/,'v'],[/eu/,'äu']];
   function variants(t){var out=[];RULES.forEach(function(r){var g=new RegExp(r[0].source,r[0].flags+'g'),m;
@@ -145,6 +153,8 @@
         /* из начальных форм берём самую короткую: gingen → gehen, а не ausgehen */
         if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
         if(!w&&STOP[base])return;
+        if(!w&&!en)w=strong(base);
+        if(!w)w=hyphen(base);
         if(!w&&!en)w=umlautPlural(base);
         if(!w&&!en){var tp=typo(base);if(tp){w=tp.w;fixed.push(tok+' → '+tp.as)}}
         if(!w&&!en)w=guess(base)}
@@ -171,11 +181,16 @@
 
   /* ── читаю и тыкаю: текст, где любое слово нажимается и сразу показывает перевод ── */
   var card=el('div','rd-card');card.hidden=true;document.body.appendChild(card);
-  function lookup(tok){var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base)||verbForms().get(tok)||(!en&&M.one.get(tok.replace(/ss/g,'ß')));
+  /* arm-chair → armchair, flower-beds → flower bed */
+  function hyphen(t){if(!en||t.indexOf('-')<0)return;var M=map(),w;
+    [t.replace(/-/g,''),t.replace(/-/g,' ')].some(function(x){return [x,x.replace(/s$/,'')].some(function(y){return w=M.one.get(y)||(M.many.get(y.split(' ')[0])||[]).filter(function(c){return c[0].join(' ')===y}).map(function(c){return c[1]})[0]})});return w}
+  function lookup(tok){var h=hyphen(tok);if(h&&!map().one.get(tok))return h;var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base)||verbForms().get(tok)||(!en&&(M.one.get(tok.replace(/ss/g,'ß'))||strong(tok)));
     if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
     if(!w&&!en)w=umlautPlural(base)||(typo(base)||{}).w;
     if(!w&&!en)w=guess(base);
     return w}
+  /* для строки поиска: любая форма → слово словаря */
+  window.LOOKUP=function(t){var x=!en&&IRR[t]&&map().one.get(IRR[t]);return x||lookup(t)};
   function meaning(w){return (typeof TR==='function'?TR(w):w.ru)||''}
   function close(){card.hidden=true;var c=document.querySelector('.rd-w.cur');if(c)c.classList.remove('cur')}
   function show(span,tok,phrases,verb){close();span.classList.add('cur');card.textContent='';card.hidden=false;
