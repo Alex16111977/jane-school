@@ -126,6 +126,8 @@
       if(def&&def!=='—'){var dp=el('p','','💬 '+def);dp.lang=lang;box.appendChild(dp)}
       if(w.ex&&w.ex!=='—')box.appendChild(el('p','gp-t','Пример: '+w.ex));
       if(window.KOG)window.KOG.button(box,w);
+      var gr=!ko&&window.GRAMMAR_VIEW;
+      if(gr)box.appendChild(window.GRAMMAR_VIEW(w));
       var a=el('div','gp-a');box.appendChild(a);
       if(i)btn('← Назад',function(){i--;card()},a);
       btn('Дальше →',function(){i++;if(i<part.length)card();else recall()},a,'dx-b go').focus()}
