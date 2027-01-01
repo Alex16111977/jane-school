@@ -3,7 +3,7 @@
 (function(){
   var my=document.querySelectorAll('.ui-pane')[2],list=document.getElementById('list'),cnt=document.getElementById('cnt');
   if(!my||!list||typeof W==='undefined')return;
-  var en=!!window.EW,L=en?'en':'de',ready=false;
+  var en=!!window.EW,L=window.DICT_LANG||(en?'en':'de'),ready=false;
   /* записи лежат в отдельной папке рядом с сайтом (отдельный репозиторий) */
   var BASE='../jane-school-audio/';
   var st=document.createElement('style');st.textContent='.vo{max-width:640px;margin:0 auto;padding:1.1rem 1.2rem}.vo select,.vo button,.vo a.dl{display:inline-block;margin:.3rem .3rem .3rem 0;padding:.6rem 1rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:#1d1d33;color:#fff;font:inherit;cursor:pointer;text-decoration:none}.vo button.cur{background:rgba(121,184,255,.4)}.vo .words{max-height:15rem;overflow:auto;margin:.3rem 0}.vo .words label{display:block;padding:.25rem 0}'

@@ -1,13 +1,13 @@
 /* Упражнение «С каким глаголом»: eine Entscheidung ___ → treffen. Данные: window.COLLOC (de-colloc.js / en-colloc.js). */
 (function(){
   var row=document.querySelector('.dx-menu');if(!row||!window.COLLOC)return;
-  var en=!!window.EW,timer;
+  var en=!!window.EW,ko=window.DICT_LANG==='ko',timer;
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   function btn(label,fn,parent,cls){var b=el('button',cls||'dx-b',label);b.onclick=fn;parent.appendChild(b);return b}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   /* сначала учим 7 выражений одного глагола, потом проверяем по ним же */
   function verb(c){return c[1][0]}
-  function phrase(c){return en?verb(c)+' '+c[4]:c[0]+' '+verb(c)}
+  function phrase(c){return en&&!ko?verb(c)+' '+c[4]:c[0]+' '+verb(c)}
   /* к списку добавляем устойчивые выражения из словаря (группа nv): «существительное + глагол» */
   if(!en&&window.DW){var have={};window.COLLOC.forEach(function(c){have[phrase(c).toLowerCase()]=1});
     window.DW.forEach(function(w){if(w.g!=='nv'||!w.ru||/[\/(,;…]/.test(w.de))return;
@@ -15,7 +15,7 @@
       have[w.de.toLowerCase()]=1;window.COLLOC.push([m[1],[m[2]],w.ru,w.ex||''])})}
   var G={};window.COLLOC.forEach(function(c){(G[verb(c)]=G[verb(c)]||[]).push(c)});
   var VERBS=Object.keys(G).filter(function(v){return G[v].length>=4}).sort(function(a,b){return G[b].length-G[a].length});
-  var KEY='colloc_'+(en?'en':'de');
+  var KEY='colloc_'+(ko?'ko':en?'en':'de');
   function pos(){try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return {}}}
   function fresh(){clearTimeout(timer);list.textContent='';var box=el('div','gp glass-card');list.appendChild(box);return box}
   function start(){var box=fresh();cnt.textContent='С каким глаголом';

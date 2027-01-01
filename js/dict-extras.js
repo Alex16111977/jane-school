@@ -2,7 +2,7 @@
    Берёт W, word(), list, cnt из самой страницы словаря. */
 (function(){
   var tabs=document.getElementById('tabs');if(!tabs||typeof W==='undefined')return;
-  var en=!!window.EW,lang=en?'en':'de';
+  var en=!!window.EW,ko=window.DICT_LANG==='ko',lang=ko?'ko':en?'en':'de';
   var st=document.createElement('style');
   st.textContent='.dx[hidden],.dx-b[hidden]{display:none}.dx{display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0}'
    +'body.hidetr #list .wd>div:nth-child(2):not(.shown),body.hidetr #list .lr>div[lang]+div:not(.shown),body.hidetr #list .sr>.m:not(.shown),body.hidew #list .wd>div:first-child:not(.shown),body.hidew #list .lr>div[lang]:not(.shown),body.hidew #list .sr>div[lang]:not(.shown){filter:blur(7px);cursor:pointer;user-select:none}'
@@ -27,7 +27,7 @@
   var saved='';
   btn('📋 Разобрать текст',function(){
     list.textContent='';cnt.textContent='';
-    var t=el('textarea','dx-t');t.placeholder=en?'Вставь текст: английский, украинский или русский…':'Вставь текст: немецкий или украинский…';try{t.value=saved||localStorage.getItem(lang+'_read')||''}catch(e){t.value=saved}list.appendChild(t);
+    var t=el('textarea','dx-t');t.placeholder=ko?'Вставь текст: корейский, украинский или русский…':en?'Вставь текст: английский, украинский или русский…':'Вставь текст: немецкий или украинский…';try{t.value=saved||localStorage.getItem(lang+'_read')||''}catch(e){t.value=saved}list.appendChild(t);
     var out=el('div'),text_=el('div');
     var run=btn('🔍 Разобрать',function(){saved=t.value;if(t.value.trim()){fold(true)}try{localStorage.setItem(lang+'_read',t.value)}catch(e){}if(window.REVERSE&&window.REVERSE.is(t.value)){close();text_.textContent='';window.REVERSE.run(t.value,out,cnt);return}readable(t.value,text_);analyse(t.value,out)},list);
     /* после разбора поле прячется, чтобы текст не стоял на странице дважды */
@@ -37,7 +37,7 @@
     btn('🌐 Перевести на русский',function(){saved=t.value;translate(t.value,'ru',res)},list);
     btn('🌐 Українською',function(){saved=t.value;translate(t.value,'uk',res)},list);
     list.appendChild(res);list.appendChild(text_);list.appendChild(out);t.focus()},row);
-  var STOP={};(en?'a an the i you he she it we they me him her us them my your his its our their is am are was were be been do does did to of in on at for and or but not no so if as this that these those there here with from by s t re ve ll m d don'
+  var STOP={};(ko?'':en?'a an the i you he she it we they me him her us them my your his its our their is am are was were be been do does did to of in on at for and or but not no so if as this that these those there here with from by s t re ve ll m d don'
     :'der die das den dem des ein eine einen einem einer eines ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihn ihnen mein dein sein unser und oder aber nicht kein zu in im an am auf für von vom zum zur mit bei aus als wie so ist sind war waren hat habe hast haben hatte hatten').split(' ').forEach(function(x){STOP[x]=1});
   function norm(s){var one=String(s||'').toLowerCase().trim();if(/^(something|somebody|someone)$/.test(one))return one;return String(s||'').toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das) /,'')}
   var MAP;
@@ -95,7 +95,7 @@
   var TYPO={eigendlich:'eigentlich',garnicht:'gar nicht',jamals:'jemals',meind:'meint',befohr:'bevor',augefallen:'aufgefallen',aufeinmal:'auf einmal',
     endchuldigt:'entschuldigt',entspand:'entspannt',vertig:'fertig',singel:'single',wehsen:'wesen',wixer:'wichser',wixern:'wichser',geschokt:'geschockt',feinfülieger:'feinfühlig',kurtz:'kurz',tema:'thema',gefahern:'gefahren',bettrift:'betrifft',beileufig:'beiläufig'};
   function exact(t){var M=map(),w=M.one.get(t)||verbForms().get(t)||(!en&&strong(t));
-    if(!w)Array.from(window.SF_LEMMAS(t,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});return w}
+    if(!w)Array.from(window.SF_LEMMAS(t,lang)).sort(function(a,b){return ko?0:a.length-b.length}).some(function(l){return w=M.one.get(l)});return w}
   var RULES=[[/(\p{L})\1/u,'$1'],[/([bdfgklmnprst])/,'$1$1'],[/d/,'t'],[/t$/,'d'],[/ie/,'i'],[/i/,'ie'],[/([aeouäöü])h/,'$1'],[/([aeouäöü])/,'$1h'],[/ss/,'ß'],[/ß/,'ss'],[/a/,'ä'],[/o/,'ö'],[/u/,'ü'],[/tz/,'z'],[/ck/,'k'],[/k/,'ck'],[/v/,'f'],[/f/,'v'],[/eu/,'äu']];
   function variants(t){var out=[];RULES.forEach(function(r){var g=new RegExp(r[0].source,r[0].flags+'g'),m;
       while((m=g.exec(t))){var v=t.slice(0,m.index)+m[0].replace(r[0],r[1])+t.slice(m.index+m[0].length);if(v!==t&&out.indexOf(v)<0)out.push(v);if(/\$$/.test(r[0].source))break}});return out}
@@ -147,11 +147,11 @@
       if(c[0].every(function(part,j){return forms[i+j]&&forms[i+j].has(part)}))ph.add(c[1])})})});
     var phrases=Array.from(ph),sp=separable(text),VFm=verbForms(),raw=(text.match(/\p{L}+(?:['-]\p{L}+)*/gu)||[]);
     tokens.forEach(function(tok,ti){if(sp.at[ti]){found.add(sp.at[ti]);return}
-      if(sp.skip[ti]||seen[tok]||(STOP[tok]&&!VFm.has(tok))||tok.length<2)return;seen[tok]=1;
+      if(sp.skip[ti]||seen[tok]||(STOP[tok]&&!VFm.has(tok))||tok.length<(ko?1:2))return;seen[tok]=1;
       var w=M.one.get(tok)||VFm.get(tok)||(!en&&tok.indexOf('ss')>=0&&M.one.get(tok.replace(/ss/g,'ß')));
       if(!w){var base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok;w=M.one.get(base);
         /* из начальных форм берём самую короткую: gingen → gehen, а не ausgehen */
-        if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
+        if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return ko?0:a.length-b.length}).some(function(l){return w=M.one.get(l)});
         if(!w&&STOP[base])return;
         if(!w&&!en)w=strong(base);
         if(!w)w=hyphen(base);
@@ -185,7 +185,7 @@
   function hyphen(t){if(!en||t.indexOf('-')<0)return;var M=map(),w;
     [t.replace(/-/g,''),t.replace(/-/g,' ')].some(function(x){return [x,x.replace(/s$/,'')].some(function(y){return w=M.one.get(y)||(M.many.get(y.split(' ')[0])||[]).filter(function(c){return c[0].join(' ')===y}).map(function(c){return c[1]})[0]})});return w}
   function lookup(tok){var h=hyphen(tok);if(h&&!map().one.get(tok))return h;var M=map(),base=en?tok.replace(/'(s|re|ve|ll|d|m)$/,''):tok,w=M.one.get(tok)||M.one.get(base)||verbForms().get(tok)||(!en&&(M.one.get(tok.replace(/ss/g,'ß'))||strong(tok)));
-    if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return a.length-b.length}).some(function(l){return w=M.one.get(l)});
+    if(!w)Array.from(window.SF_LEMMAS(base,lang)).sort(function(a,b){return ko?0:a.length-b.length}).some(function(l){return w=M.one.get(l)});
     if(!w&&!en)w=umlautPlural(base)||(typo(base)||{}).w;
     if(!w&&!en)w=guess(base);
     return w}
@@ -204,7 +204,7 @@
       var put=el('button','dx-b','📂 В папку');put.onclick=function(e){e.stopPropagation();window.FOLDERS.pick(put,[k])};row_.appendChild(put);card.appendChild(row_)});
     if(!found.length){card.appendChild(el('div','rd-e','«'+tok+'» нет в словаре (или это имя).'));
       var a=el('a','dx-b','Посмотреть в Google Переводчике');a.href='https://translate.google.com/?sl='+lang+'&tl=uk&op=translate&text='+encodeURIComponent(tok);a.target='_blank';a.rel='noopener noreferrer';card.appendChild(a)}
-    if(window.speechSynthesis){var say=el('button','dx-b','🔊 '+span.textContent);say.onclick=function(){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(span.textContent);u.lang=en?'en-GB':'de-DE';u.rate=.9;speechSynthesis.speak(u)};card.appendChild(say)}}
+    if(window.speechSynthesis){var say=el('button','dx-b','🔊 '+span.textContent);say.onclick=function(){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(span.textContent);u.lang=ko?'ko-KR':en?'en-GB':'de-DE';u.rate=.9;speechSynthesis.speak(u)};card.appendChild(say)}}
   /* текст, где любое слово нажимается и сразу показывает перевод */
   function readable(text,out){close();out.textContent='';if(!text.trim())return;
       var page=el('div','glass-card rd'),parts=text.split(/(\p{L}+(?:['’-]\p{L}+)*)/u),spans=[],toks=[];

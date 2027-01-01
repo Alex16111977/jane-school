@@ -3,7 +3,7 @@
 (function(){
   var tabs=document.getElementById('tabs'),list=document.getElementById('list'),q=document.getElementById('q'),menu=document.querySelector('.dx-menu');
   if(!tabs||!list||!q||!menu)return;
-  var bar=document.querySelector('.st-bar'),topRow=menu.previousElementSibling,K=window.EW?'en':'de';
+  var bar=document.querySelector('.st-bar'),topRow=menu.previousElementSibling,K=window.DICT_LANG||(window.EW?'en':'de');
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   function get(k){try{return localStorage.getItem(k)}catch(e){return null}}
   function set(k,v){try{localStorage.setItem(k,v)}catch(e){}}
@@ -27,7 +27,7 @@
   document.head.appendChild(st);
 
   /* ── фильтр: уровень, язык перевода, шрифт, примеры ── */
-  var pop=el('div','ui-pop'),fb=el('button','ui-f','⚙');pop.hidden=true;fb.title=K==='en'?'Уровень, перевод, шрифт':'Уровень, шрифт, примеры';fb.setAttribute('aria-label',fb.title);
+  var pop=el('div','ui-pop'),fb=el('button','ui-f','⚙');pop.hidden=true;fb.title=K==='ko'?'Уровень, шрифт':K==='en'?'Уровень, перевод, шрифт':'Уровень, шрифт, примеры';fb.setAttribute('aria-label',fb.title);
   bar.appendChild(fb);bar.appendChild(pop);
   function group(title,node){if(!node)return;pop.appendChild(el('div','ui-h',title));node.classList.add('ui-row');node.style.margin='0';pop.appendChild(node)}
   var lv=document.querySelector('[data-l]'),lang=document.querySelector('[data-g]');

@@ -3,11 +3,11 @@
 (function(){
   var my=document.querySelectorAll('.ui-pane')[2],list=document.getElementById('list'),cnt=document.getElementById('cnt');
   if(!my||!list)return;
-  var KEYS=['de_folders','en_folders','review_de','review_en','de_assoc','en_assoc','de_lesson'],MARK='NEOSTUDY1:';
+  var KEYS=['de_folders','en_folders','review_de','review_en','de_assoc','en_assoc','de_lesson','ko_folders','review_ko','ko_assoc'],MARK='NEOSTUDY1:';
   function read(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   function code(){var d={};KEYS.forEach(function(k){var v=read(k);if(v)d[k]=v});return MARK+JSON.stringify(d)}
-  function count(d){var s={};['de','en'].forEach(function(l){var f=d[l+'_folders']||{};Object.keys(f).forEach(function(n){f[n].forEach(function(w){s[l+w]=1})});Object.keys(d['review_'+l]||{}).forEach(function(w){s[l+w]=1})});return Object.keys(s).length}
+  function count(d){var s={};['de','en','ko'].forEach(function(l){var f=d[l+'_folders']||{};Object.keys(f).forEach(function(n){f[n].forEach(function(w){s[l+w]=1})});Object.keys(d['review_'+l]||{}).forEach(function(w){s[l+w]=1})});return Object.keys(s).length}
   function obj(v){return v&&typeof v==='object'&&!Array.isArray(v)}
   function merge(text){
     var d,i=text.indexOf('{');
@@ -21,7 +21,7 @@
       var list_=[],find=function(x){return known[x.trim().toLowerCase()]};
       text.split(/[\n;]/).forEach(function(line){var one=find(line);(one?[one]:line.split(',').map(find).filter(Boolean)).forEach(function(k){if(list_.indexOf(k)<0)list_.push(k)})});
       if(!list_.length)throw 0;
-      d={};d[(window.EW?'en':'de')+'_folders']={'перенесённые':list_}}
+      d={};d[(window.DICT_LANG||(window.EW?'en':'de'))+'_folders']={'перенесённые':list_}}
     KEYS.forEach(function(k){var add=d[k];if(!obj(add))return;var cur=read(k)||{};
       Object.keys(add).forEach(function(n){var a=add[n],b=cur[n];
         if(/_folders$/.test(k)){if(!Array.isArray(a))return;var u=(b||[]).slice();a.forEach(function(w){if(typeof w==='string'&&u.indexOf(w)<0)u.push(w)});cur[n]=u}
@@ -32,7 +32,7 @@
   var st=el('style');st.textContent='.sy{max-width:640px;margin:0 auto;padding:1.1rem 1.2rem}.sy textarea{width:100%;box-sizing:border-box;height:6rem;margin:.5rem 0;padding:.7rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(15,15,30,.8);color:#fff;font:inherit;font-size:.8rem}.sy details{margin:.4rem 0;padding:.5rem .7rem;border-radius:12px;background:rgba(255,255,255,.05)}.sy summary{cursor:pointer}.sy-w{display:block;padding:.25rem 0 .25rem 1.4rem}.sy input[type=checkbox]{width:1.05rem;height:1.05rem;vertical-align:middle}.sy button:disabled{opacity:.45}.sy button{margin:.3rem .3rem .3rem 0;padding:.65rem 1.1rem;border-radius:12px;border:1px solid rgba(121,184,255,.45);background:rgba(121,184,255,.16);color:#fff;font:inherit;cursor:pointer}';
   document.head.appendChild(st);
   /* что можно перенести: папки и повторение обоих словарей */
-  function sources(){var r=[];[window.EW?'en':'de'].forEach(function(l){var f=read(l+'_folders')||{};
+  function sources(){var r=[];[window.DICT_LANG||(window.EW?'en':'de')].forEach(function(l){var f=read(l+'_folders')||{};
       Object.keys(f).forEach(function(n){if(f[n].length)r.push({k:l+'_folders',name:n,title:'📂 '+n,words:f[n],lang:l})});
       var rv=Object.keys(read('review_'+l)||{});if(rv.length)r.push({k:'review_'+l,title:'🔁 На повторении',words:rv,lang:l})});
     return r}

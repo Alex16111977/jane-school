@@ -3,11 +3,11 @@ window.freqWords=function(a){var F=window.FREQ||{};return a.filter(function(w){r
 window.Level=function(o){
   var cur='',L=window.LEVELS||{},all=o.words,cache={'':all};
   var box=document.createElement('div');box.style.cssText='display:flex;gap:.4rem;flex-wrap:wrap;margin:.5rem 0';
-  box.innerHTML=['','A1','A2','B1','B2','C1','C2'].map(function(l){return '<button type="button" class="rvb'+(l?'':' on')+'" data-l="'+l+'">'+(l||'⭐ Все уровни')+'</button>'}).join('');
+  box.innerHTML=['','A1','A2','B1','B2','C1','C2'].map(function(l){return '<button type="button" class="rvb'+(l?'':' on')+'" data-l="'+l+'">'+((window.LEVEL_NAMES||{})[l]||l||'⭐ Все уровни')+'</button>'}).join('');
   o.after.parentNode.insertBefore(box,o.after.nextSibling);
   box.onclick=function(e){var b=e.target.closest('[data-l]');if(!b)return;cur=b.getAttribute('data-l');
     [].forEach.call(box.children,function(x){x.classList.toggle('on',x===b)});o.change()};
-  var LK='dict_level_'+(window.EW?'en':'de');
+  var LK='dict_level_'+(window.DICT_LANG||(window.EW?'en':'de'));
   box.addEventListener('click',function(){try{localStorage.setItem(LK,cur)}catch(e){}});
   setTimeout(function(){var v;try{v=localStorage.getItem(LK)}catch(e){}var b=v&&box.querySelector('[data-l="'+v+'"]');if(b)b.click()},0);
   return {cur:function(){return cur},

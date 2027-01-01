@@ -1,7 +1,7 @@
 /* «Занятие на сегодня»: долги → 5 новых → применить → диалог → итог.
    Верно с первого раза: слово вернётся через 1, 3, 7, 14, 30 дней. Ошибка: ещё раз через 3 слова и завтра. */
 (function(){
-  var en=!!window.EW,lang=en?'en':'de',W=window.EW||window.DW;
+  var en=!!window.EW,ko=window.DICT_LANG==='ko',lang=ko?'ko':en?'en':'de',W=window.EW||window.DW;
   var train=document.querySelectorAll('.ui-pane')[1],list=document.getElementById('list'),cnt=document.getElementById('cnt');
   if(!W||!train||!list)return;
   var K=lang+'_day',GAPS=[1,3,7,14,30],MAXDEBT=15,N=5;
@@ -19,6 +19,7 @@
     var tokens=ex.match(/\p{L}+/gu)||[],stem=h.length>5?h.slice(0,h.length-2):h;
     var hit=tokens.filter(function(t){var l=t.toLowerCase();return l===h||(stem.length>3&&l.indexOf(stem)===0&&l.length<=h.length+3)})[0]
       ||tokens.filter(function(t){return window.SF_LEMMAS&&Array.from(window.SF_LEMMAS(t.toLowerCase(),lang)).indexOf(h)>=0})[0];
+    if(ko&&hit&&!/다$/.test(h)&&hit.indexOf(h)===0)return {text:ex.replace(h,'_____'),answer:h};
     return hit?{text:ex.replace(hit,'_____'),answer:hit}:null}
   function norm(s){return String(s).toLowerCase().replace(/[’`]/g,"'").replace(/[.!?,]/g,'').replace(/\s+/g,' ').trim()}
   function answers(w){var a=id(w).split(' / ').map(function(x){return norm(x.split(', ')[0].replace(/\([^)]*\)/g,''))});
@@ -66,7 +67,7 @@
       (function next(){
         if(i>=q.length)return step2();
         var w=q[i];screen(1,'Долги · '+(i+1)+' из '+q.length+(all.length>MAXDEBT?' (всего накопилось '+all.length+', остальные потом)':''));
-        line('b',w.ru);line('u',en?'Напиши по-английски':'Напиши по-немецки');
+        line('b',w.ru);line('u',ko?'Напиши по-корейски':en?'Напиши по-английски':'Напиши по-немецки');
         var inp=el('input');inp.lang=lang;inp.autocomplete='off';inp.spellcheck=false;inp.autocapitalize='off';box.appendChild(inp);
         var done=false,acts=el('div');box.appendChild(acts);
         function finish(right,given){if(done)return;done=true;acts.textContent='';inp.disabled=true;mark(w,right);
@@ -115,12 +116,12 @@
     /* 4. диалог: реплики с пропусками, слова из сегодняшней пятёрки */
     function step4(){var q=(news.length?news:shuffle(due.slice())).filter(gap).slice(0,N);
       if(q.length<2)return step5();
-      screen(4,'Диалог · вставь пропущенное');
+      screen(4,ko?'Вставь пропущенное':'Диалог · вставь пропущенное');
       var ASK=en?['So, what’s new?','Oh, really? Go on.','And what do you think?','Anything else?','Is that all?']
         :['Na, was gibt’s Neues?','Ach, wirklich? Erzähl weiter.','Und was meinst du dazu?','Noch etwas?','War das alles?'];
       var gaps=q.map(gap),slot=0,left=q.length,slots=[];
-      q.forEach(function(w,i){line('ln u','A: '+ASK[i],lang);var d=line('ln x','',lang),p=gaps[i].text.split('_____');
-        d.append('B: '+p[0]);var s=el('b','','_____');s.dataset.i=i;d.appendChild(s);d.append(p.slice(1).join('_____'));slots.push(s);
+      q.forEach(function(w,i){if(!ko)line('ln u','A: '+ASK[i],lang);var d=line('ln x','',lang),p=gaps[i].text.split('_____');
+        d.append((ko?'':'B: ')+p[0]);var s=el('b','','_____');s.dataset.i=i;d.appendChild(s);d.append(p.slice(1).join('_____'));slots.push(s);
         s.onclick=function(){if(s.textContent==='_____'||!s.classList.contains('cur'))pick(i)}});
       function pick(i){slot=i;slots.forEach(function(s,j){s.style.background=j===i&&!s.done?'rgba(253,224,138,.28)':''})}
       var bank=el('div');box.appendChild(bank);
@@ -147,7 +148,7 @@
     if(all.length>MAXDEBT)line('u','Долгов накопилось '+all.length+': сегодня без новых слов.');
     button('Начать →',step1).focus()}
 
-  var b=el('button','rvb bt-main','📅 Занятие на сегодня');b.setAttribute('data-d','Долги, 5 новых слов, фразы, диалог, итог · 10 минут');
+  var b=el('button','rvb bt-main','📅 Занятие на сегодня');b.setAttribute('data-d',ko?'Долги, 5 новых слов, фразы, итог · 10 минут':'Долги, 5 новых слов, фразы, диалог, итог · 10 минут');
   b.onclick=start;train.insertBefore(b,train.firstChild);
   window.DAY={start:start};
 })();

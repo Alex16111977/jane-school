@@ -1,7 +1,7 @@
 /* Свои папки слов и упражнение «Вставь слово». Берёт W, word(), TR, list, cnt, LV из страницы словаря. */
 (function(){
   var tabs=document.getElementById('tabs'),row=document.querySelectorAll('.dx')[1];if(!row||typeof W==='undefined')return;
-  var en=!!window.EW,lang=en?'en':'de',KEY=lang+'_folders';
+  var en=!!window.EW,ko=window.DICT_LANG==='ko',lang=ko?'ko':en?'en':'de',KEY=lang+'_folders';
   function id(w){return en?w.en:w.de}
   function tr(w){return (typeof TR==='function'?TR(w):w.ru)||''}
   var BY=new Map();W.forEach(function(w){if(!BY.has(id(w)))BY.set(id(w),w)});
@@ -143,17 +143,17 @@
   function phrase(w){var x=id(w);return !/[.!?,;…\/]/.test(x)&&bare(x).split(' ').length<4}
   function gap(w){var ex=w.ex,k=bare(id(w));if(!ex||ex==='—'||!k||!phrase(w))return null;
     var parts=k.split(' '),got={},hit=0;
-    if((ex.match(/\p{L}+/gu)||[]).length<parts.length+2)return null;
+    if((ex.match(/\p{L}+/gu)||[]).length<parts.length+(ko?1:2))return null;
     var s=ex.replace(/\p{L}+(?:['’-]\p{L}+)*/gu,function(t){var low=t.toLowerCase().replace('’',"'"),f=null;
       for(var i=0;i<parts.length;i++){if(got[i])continue;
         if(low!==parts[i]){f=f||window.SF_LEMMAS(low,lang);if(!f.has(parts[i]))continue}
-        got[i]=1;hit++;return '_____'}
+        got[i]=1;hit++;return ko&&!/다$/.test(parts[i])&&low.indexOf(parts[i])===0?'_____'+t.slice(parts[i].length):'_____'}
       return t});
     return hit===parts.length?s:null}
   function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
   /* тип слова: артикль (род) / to / глагол, выражение */
   var SMALL=/^(statt|anstatt|seit|während|wegen|trotz|ab|an|auf|aus|außer|bei|bis|durch|für|gegen|gegenüber|hinter|in|mit|nach|neben|ohne|über|um|unter|von|vor|zu|zwischen|weil|denn|da|obwohl|wenn|als|bevor|nachdem|sobald|solange|damit|dass|ob|falls|indem|sondern|aber|oder|doch|jedoch|deshalb|trotzdem|außerdem|sonst|also|dann|daher|zwar)$/;
-  function kind(w){var s=id(w),m=s.match(/^(to|der|die|das|sich) /);if(!en&&SMALL.test(s))return 'P';if(!en){var h=s.split(',')[0];if(/^(sich )?[a-zäöü]+(en|ern|eln|tun)$/.test(h))return 'V'} /* к глаголу — только глаголы */
+  function kind(w){var s=id(w),m=s.match(/^(to|der|die|das|sich) /);if(ko)return (/다$/.test(s)?'V':'N')+(bare(s).indexOf(' ')>0?'+':'');if(!en&&SMALL.test(s))return 'P';if(!en){var h=s.split(',')[0];if(/^(sich )?[a-zäöü]+(en|ern|eln|tun)$/.test(h))return 'V'} /* к глаголу — только глаголы */
     return (m?m[1]:/^[A-ZÄÖÜ]/.test(s)?'N':'x')+(bare(s).indexOf(' ')>0?'+':'')}
   /* похожие варианты: тот же тип и тема, близкие по длине и буквам; синонимы не берём */
   function meanings(w){return tr(w).toLowerCase().split(/\s*[,;\/()]\s*/).filter(Boolean)}
@@ -225,7 +225,7 @@
     :'der die das den dem ein eine einen er sie es wir ihr du ich mein meine dein deine sein seine unser dieser diese dieses bitte heute gestern morgen nach bei mit von vor in im am an auf für zu zum zur wenn weil aber und oder was wie wo wann warum kann man hier dort jetzt').split(' ').forEach(function(x){LOW[x]=1});
   function parts(w){var ex=w.ex;if(!ex||ex==='—'||/\/|[.!?…]["»“]?\s+\S/.test(ex.trim()))return null; /* только одно предложение */
     var end=(ex.trim().match(/[.!?…]+["»“]?$/)||[''])[0],a=ex.trim().slice(0,ex.trim().length-end.length).split(/\s+/);
-    if(a.length<4||a.length>11)return null;
+    if(a.length<(ko?3:4)||a.length>11)return null;
     if(LOW[a[0].toLowerCase()])a[0]=a[0].toLowerCase(); /* большая буква не выдаёт начало */
     return {words:a,end:end}}
 
@@ -321,7 +321,7 @@
         box.appendChild(el('div','m gp-m','Слово: '+id(w)+' — '+tr(w)));
         var line_=el('div','gp-line'),bank=el('div','gp-bank'),placed=[];
         hint=btn('💡 Подсказка',function(){hint.textContent=id(w)+' — '+tr(w)+' · начинается с «'+s.words[0]+'»'},box,'gp-h');
-        var tb=btn('🌐 Перевод фразы',function(){var to=en?'ru':'ru';
+        var tb=btn('🌐 Перевод фразы',function(){if(ko&&w.exr){tb.textContent=w.exr;return}var to=ko?'uk':'ru';
           function google(){tb.textContent='Открыть перевод в Google';tb.onclick=function(){window.open('https://translate.google.com/?sl='+lang+'&tl='+to+'&op=translate&text='+encodeURIComponent(w.ex),'_blank','noopener')}}
           if(!('Translator' in window))return google();tb.textContent='Перевожу…';
           setTimeout(function(){if(tb.textContent==='Перевожу…')google()},6000); /* переводчик ещё скачивается или не отвечает */
@@ -342,7 +342,7 @@
           if(g&&w.ex){var p=g.split('_____'),rest=w.ex,m=[];for(var j=0;j<p.length-1;j++){rest=rest.slice(p[j].length);var end=p[j+1]?rest.indexOf(p[j+1]):rest.length;m.push(rest.slice(0,end));rest=rest.slice(end)}if(m.join(' '))a=m.join(' ')}
           hint.textContent='Начинается на «'+a[0]+'», букв: '+a.length},box,'gp-h');
         var inp=el('input','gp-i');inp.lang=lang;inp.autocomplete='off';inp.spellcheck=false;inp.autocapitalize='off';
-        inp.placeholder=en?'Напиши по-английски':'Напиши по-немецки (существительные с артиклем)';box.appendChild(inp);
+        inp.placeholder=ko?'Напиши по-корейски':en?'Напиши по-английски':'Напиши по-немецки (существительные с артиклем)';box.appendChild(inp);
         box.appendChild(acts);
         var go=btn('Проверить',submit,acts,'dx-b go');
         var idk=btn('Не знаю',function(){if(done)return;inp.disabled=true;answered(false)},acts);

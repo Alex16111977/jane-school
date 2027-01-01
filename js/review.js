@@ -27,12 +27,12 @@ window.Review=function(o){
     if(a)a.textContent='🔁 Повторить сегодня'+(n?' · '+n:'')}
   /* файл читается глазами: слово — перевод (повторить дата) */
   function day(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-  function toText(){return 'Мои слова ('+(o.lang==='de'?'немецкий':'английский')+')\r\n\r\n'+keys().map(function(k){var v=o.view(word(k));
+  function toText(){return 'Мои слова ('+({de:'немецкий',ko:'корейский'}[o.lang]||'английский')+')\r\n\r\n'+keys().map(function(k){var v=o.view(word(k));
     return k+' — '+String(v.tr).replace(/&#?\w+;/g,' ')+'   (повторить '+day(S[k].d)+', ступень '+(S[k].l||0)+')'}).join('\r\n')+'\r\n'}
   function fromText(t){t=t.replace(/^\ufeff/,'');if(t.charAt(0)==='{')return JSON.parse(t); /* старый файл */
     var words={},n=0;t.split(/\r?\n/).forEach(function(line){var m=line.match(/^(.+?) — .*\(повторить (\d{4}-\d\d-\d\d), ступень (\d+)\)\s*$/);
       if(m){words[m[1]]={d:new Date(m[2]+'T00:00:00').getTime(),l:+m[3]};n++}});
-    var lang=/^Мои слова \(немецкий\)/.test(t)?'de':/^Мои слова \(английский\)/.test(t)?'en':'';return {lang:lang,words:n?words:null}}
+    var lang=/^Мои слова \(немецкий\)/.test(t)?'de':/^Мои слова \(английский\)/.test(t)?'en':/^Мои слова \(корейский\)/.test(t)?'ko':'';return {lang:lang,words:n?words:null}}
   function btn(k){return '<button type="button" class="rvb'+(S[k]?' on':'')+'" data-rv="'+esc(k)+'">'+(S[k]?'✓ Учу':'➕ Учить')+'</button>'}
   function step(up){return STEPS[Math.min((S[cur].l||0)+up,STEPS.length-1)]}
   function screen(cnt){

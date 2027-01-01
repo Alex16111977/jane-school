@@ -1,7 +1,7 @@
 /* «Разобрать текст» в обратную сторону: вставляешь украинский (на английской странице и русский) текст,
    а словарь подбирает к словам немецкие или английские и говорит, чего не нашёл. */
 (function(){
-  var en=!!window.EW,IDX,T={},cur='uk';
+  var en=!!window.EW,ko=window.DICT_LANG==='ko',IDX,T={},cur='uk';
   var BASE=(document.currentScript&&document.currentScript.src||'js/').replace(/[^\/]*$/,'');
   /* таблицы «форма → начальная форма» большие, поэтому грузятся только при разборе украинского или русского текста */
   function table(l){if(T[l])return T[l];var raw=window['FORMS_'+l.toUpperCase()];if(!raw)return null;var m=T[l]=new Map();
@@ -34,7 +34,7 @@
       if(r[0].test(y))add(y.replace(r[0],r[1]))});
     return out}
   function index(){if(IDX)return IDX;IDX={exact:new Map(),lemma:new Map(),stem:new Map()};
-    W.forEach(function(w){var seen={};[w.ru,w.uk,en?(window.UKEN||{})[w.en]:(window.UKDE||{})[w.de]].forEach(function(s,si){if(!s)return;var l=en&&!si?'ru':'uk';
+    W.forEach(function(w){var seen={};(ko?[w.ru,w.rus]:[w.ru,w.uk,en?(window.UKEN||{})[w.en]:(window.UKDE||{})[w.de]]).forEach(function(s,si){if(!s)return;var l=ko?(si?'ru':'uk'):en&&!si?'ru':'uk';
       String(s).replace(/\([^)]*\)|\[[^\]]*\]/g,' ').split(/[,;\/]| — /).forEach(function(part,n){
         var t=toks(part).filter(function(x){return x!=='щось'&&x!=='хтось'&&x!=='когось'&&x!=='чогось'&&x!=='комусь'&&x!=='что'});
         if(!t.length||t.length>4)return;var k=t.join(' '),lt=t.map(function(x){return lem(x,l)});if(seen[k])return;seen[k]=1;
@@ -51,15 +51,15 @@
     /* по основе ищем, только если начальная форма ничего не дала: иначе лезут похожие слова */
     if(!ex.length&&!st.length&&t.length<2)keys(lt).some(function(x){st=I.stem.get(x)||[];return st.length});
     if(!en&&t.length<2){var want=EXTRA[t[0]]||EXTRA[lem(t[0],cur)];if(want){var hit=W.filter(function(w){return w.de.split(', ')[0]===want});if(hit.length)return hit.slice(0,1)}}
-    if(en&&cur==='uk'&&t.length<2){var we=EXTRA_EN[t[0]]||EXTRA_EN[lem(t[0],cur)];if(we){var bare=function(x){return x.toLowerCase().replace(/^(to|a|an|the) /,'')},h2=W.filter(function(w){return bare(w.en)===bare(we)});if(h2.length)return h2.slice(0,1)}}
+    if(en&&!ko&&cur==='uk'&&t.length<2){var we=EXTRA_EN[t[0]]||EXTRA_EN[lem(t[0],cur)];if(we){var bare=function(x){return x.toLowerCase().replace(/^(to|a|an|the) /,'')},h2=W.filter(function(w){return bare(w.en)===bare(we)});if(h2.length)return h2.slice(0,1)}}
     var best=new Map();st.forEach(function(v){var s=score(v,false);if(!best.has(v.w)||best.get(v.w)>s)best.set(v.w,s)});
     ex.forEach(function(v){var s=score(v,true);if(!best.has(v.w)||best.get(v.w)>s)best.set(v.w,s)});
     var had={};return Array.from(best.keys()).sort(function(a,b){return best.get(a)-best.get(b)}).filter(function(w){var k=name(w).split(', ')[0];return had[k]?false:had[k]=1}).slice(0,4)}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
   window.REVERSE={
-    is:function(text){var c=(text.match(/[а-яёєіїґ]/gi)||[]).length,l=(text.match(/[a-zäöüß]/gi)||[]).length;return c>l},
+    is:function(text){var c=(text.match(/[а-яёєіїґ]/gi)||[]).length,l=(text.match(/[a-zäöüß가-힣]/gi)||[]).length;return c>l},
     run:function(text,out,cnt){cur=en&&!/[іїєґ]/i.test(text)?'ru':'uk';var self=this;cnt.textContent='Подбираю…';
-      load(en?['uk','ru','uk-en']:['uk','uk-de'],function(){self.go(text,out,cnt)})},
+      load(ko?['uk','ru']:en?['uk','ru','uk-en']:['uk','uk-de'],function(){self.go(text,out,cnt)})},
     go:function(text,out,cnt){var all=toks(text),hits=[],miss=[],seen={},i=0;out.textContent='';
       while(i<all.length){var n,got=null;
         /* сначала самое длинное выражение, потом отдельное слово */

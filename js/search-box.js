@@ -18,7 +18,7 @@
   function norm(s){return String(s||'').toLowerCase().replace(/ё/g,'е').replace(/[’ʼ]/g,"'")}
   function word(w){return (en?w.en:w.de)||''}
   function bare(s){return norm(s).replace(/\([^)]*\)/g,'').replace(/^(to|a|an|the|der|die|das|ein|eine|sich) /,'').trim()}
-  function index(){return IDX||(IDX=W.map(function(w){return {w:w,h:bare(word(w)),t:norm([w.ru,w.uk,en?w.de:w.en].filter(Boolean).join('; '))}}))}
+  function index(){return IDX||(IDX=W.map(function(w){return {w:w,h:bare(word(w)),t:norm([w.ru,w.uk,w.eng,w.rus,en?w.de:w.en].filter(Boolean).join('; '))}}))}
   /* сначала слова, начинающиеся с набранного, потом по переводу; короткие выше */
   function suggest(v){var a=[],b=[],c=[];
     index().forEach(function(o){
@@ -32,15 +32,15 @@
     var seen={};return a.sort(short).concat(Object.keys(base).length?[]:b.sort(short),c.sort(short)).filter(function(o){if(seen[o.h])return false;return seen[o.h]=1}).slice(0,8)}
   function close(){list.hidden=true;sel=-1}
   /* недавние запросы: показываются по клику в пустую строку */
-  var KEY=(en?'en':'de')+'_recent';
+  var KEY=(window.DICT_LANG||(en?'en':'de'))+'_recent';
   function recent(){try{return JSON.parse(localStorage.getItem(KEY))||[]}catch(e){return []}}
-  function remember(v){v=v.trim();if(v.length<2)return;var a=recent().filter(function(x){return x.toLowerCase()!==v.toLowerCase()});a.unshift(v);
+  function remember(v){v=v.trim();if(v.length<(window.DICT_LANG==='ko'?1:2))return;var a=recent().filter(function(x){return x.toLowerCase()!==v.toLowerCase()});a.unshift(v);
     try{localStorage.setItem(KEY,JSON.stringify(a.slice(0,10)))}catch(e){}}
   function history(){var a=recent();if(!a.length)return close();opts=a.map(function(v){return {v:v}});sel=-1;list.textContent='';
     opts.forEach(function(o){var b=document.createElement('button');b.type='button';b.className='sbx-o';b.textContent='🕘 '+o.v;
       b.onmousedown=function(e){e.preventDefault()};b.onclick=function(){pick(o)};list.appendChild(b)});
     list.hidden=false}
-  function show(){var v=bare(q.value);x.hidden=!q.value;if(!q.value)return history();if(v.length<2)return close();
+  function show(){var v=bare(q.value);x.hidden=!q.value;if(!q.value)return history();if(v.length<(window.DICT_LANG==='ko'?1:2))return close();
     opts=suggest(v);if(!opts.length)return close();sel=-1;list.textContent='';
     opts.forEach(function(o){var b=document.createElement('button');b.type='button';b.className='sbx-o';b.textContent=word(o.w);
       var s=document.createElement('span');s.textContent=(typeof TR==='function'?TR(o.w):o.w.ru)||'';b.appendChild(s);

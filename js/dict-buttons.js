@@ -15,7 +15,7 @@
     all.onclick=function(){var m;try{m=localStorage.getItem('quiz_mode')}catch(e){}(m==='build'&&build||m==='match'&&match||gap).click()};
     train.insertBefore(all,train.firstChild);[gap,build,match].forEach(function(b){if(b)b.classList.add('bt-off')})}
   var D=[[/Тренировать/,'выбрать, написать, собрать или найти пары'],[/Повторить сегодня/,'слова, которые пора вспомнить'],[/глагол/,'eine Entscheidung → treffen'],[/История/,'рассказ из твоих слов'],[/Ассоциации/,'зацепка, чтобы запомнить']];
-  if(window.EW)D[2][1]='make a mistake, do homework';
+  if(window.EW)D[2][1]=window.DICT_LANG==='ko'?'사진을 → 찍다':'make a mistake, do homework';
   [].forEach.call(train.children,function(b){D.forEach(function(d){if(d[0].test(b.textContent))b.setAttribute('data-d',d[1])})});
   train.classList.add('bt-col');
 
@@ -74,7 +74,7 @@
     var label='🧩 Тренировать эти слова'+(n&&t!=='f'&&t!=='v'?' · '+n:'');if(tr.textContent!==label)tr.textContent=label}
   new MutationObserver(count).observe(list,{childList:true,subtree:true});count();
   /* 3. в «Случайных» нет слов из папок и повторения: их учат в «Моё» */
-  var pickNew=window.pickNew,L=window.EW?'en':'de';
+  var pickNew=window.pickNew,L=window.DICT_LANG||(window.EW?'en':'de');
   function mineKeys(){var mine={};
     try{Object.keys(JSON.parse(localStorage.getItem('review_'+L))||{}).forEach(function(k){mine[k]=1});
       var f=JSON.parse(localStorage.getItem(L+'_folders'))||{};Object.keys(f).forEach(function(x){f[x].forEach(function(k){mine[k]=1})})}catch(e){}

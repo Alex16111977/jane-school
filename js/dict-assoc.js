@@ -2,7 +2,7 @@
    Подключать после dict-story.js. */
 (function(){
   var list=document.getElementById('list'),cnt=document.getElementById('cnt'),pane=document.querySelectorAll('.ui-pane')[1];if(!list||!pane||typeof W==='undefined')return;
-  var en=!!window.EW,lang=en?'en':'de',KEY=lang+'_assoc';
+  var en=!!window.EW,lang=window.DICT_LANG||(en?'en':'de'),KEY=lang+'_assoc';
   var A;try{A=JSON.parse(localStorage.getItem(KEY))}catch(e){}A=A||{};
   function save(k,v){v=v.trim();if(v)A[k]=v;else delete A[k];try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}}
   function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;if(t==='button')e.type='button';return e}
@@ -44,7 +44,7 @@
       if(i<words.length-1)btn('Дальше →',function(){i++;step()},body);
       var none=words.filter(function(x){return !ready(x)&&!A[x]}).slice(0,10);
       if(none.length){var c=btn('🤖 Попросить ИИ придумать ('+none.length+')',function(){
-          window.CP.copy('Придумай для каждого '+(en?'английского':'немецкого')+' слова короткую смешную ассоциацию на русском (созвучие или картинка), чтобы легко запомнить значение. По одной строке на слово: '+none.join('; ')+'.',function(){c.textContent='✓ Просьба скопирована: вставь её в чат с ИИ'})},body)}}
+          window.CP.copy('Придумай для каждого '+(lang==='ko'?'корейского':en?'английского':'немецкого')+' слова короткую смешную ассоциацию '+(lang==='ko'?'на украинском':'на русском')+' (созвучие или картинка), чтобы легко запомнить значение. По одной строке на слово: '+none.join('; ')+'.',function(){c.textContent='✓ Просьба скопирована: вставь её в чат с ИИ'})},body)}}
     function start(){words=src[pick.value][1].slice();i=0;step()}
     pick.onchange=start;start()}
   btn('🧠 Ассоциации',screen,pane,'rvb');
