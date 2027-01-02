@@ -118,9 +118,11 @@
     if(t==='Verbindungsadverb')return [g.rows[0][1],'danach sofort das Verb'];
     return null}
   function view(w){var g=window.GRAMMAR_DE(w),root=el('div','margin:.3rem 0;text-align:left'),s=short(g,w);
-    if(/^(Feste Wendung|Ausdruck)$/.test(g.title)){if(!/,.*\b(ist|hat) /.test(w.de))root.appendChild(satzView(w.de));if(w.ex&&w.ex!=='—'&&w.ex!==w.de)root.appendChild(satzView(w.ex));return root}
+    if(/^(Feste Wendung|Ausdruck)$/.test(g.title)){if(!/,.*\b(ist|hat) /.test(w.de))root.appendChild(satzView(w.de));if(w.ex&&w.ex!=='—'&&w.ex!==w.de)root.appendChild(satzView(w.ex));if(root.textContent.trim())return root}
     if(s){var line=el('div','border-left:3px solid #93c5fd;padding:.1rem .6rem');line.appendChild(el('div','font-weight:600;color:#eef2ff',s[0]));if(s[1])line.appendChild(el('div','font-size:.8rem;opacity:.7',s[1]));root.appendChild(line)}
     if(w.ex&&w.ex!=='—')root.appendChild(satzView(w.ex));
+    if(!root.textContent.trim())(g.rows||[]).concat(g.order||[]).forEach(function(a){var d=document.createElement('div');d.style.cssText='border-left:3px solid #93c5fd;padding:.1rem .6rem;margin:.25rem 0';
+      var k=document.createElement('div');k.style.cssText='font-size:.8rem;opacity:.7';k.textContent=a[0];var v=document.createElement('div');v.style.cssText='font-weight:600;color:#eef2ff';v.textContent=a[1];d.appendChild(k);d.appendChild(v);root.appendChild(d)});
     return root}
   window.GRAMMAR_VIEW=view;
 

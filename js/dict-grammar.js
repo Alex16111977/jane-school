@@ -126,6 +126,8 @@
     if(!phrase)brief(g,String(w.en||'').trim()).forEach(function(l){var d=document.createElement('div');d.style.cssText='border-left:3px solid #93c5fd;padding:.1rem .6rem;font-weight:600;color:#eef2ff';d.textContent=l;root.appendChild(d)});
     if(phrase)root.appendChild(window.SATZ_VIEW(w.en));
     if(window.SATZ_VIEW&&w.ex&&w.ex!=='—'&&w.ex!==w.en)root.appendChild(window.SATZ_VIEW(w.ex));
+    if(!root.textContent.trim())(g.rows||[]).concat(g.order||[]).forEach(function(a){var d=document.createElement('div');d.style.cssText='border-left:3px solid #93c5fd;padding:.1rem .6rem;margin:.25rem 0';
+      var k=document.createElement('div');k.style.cssText='font-size:.8rem;opacity:.7';k.textContent=a[0];var v=document.createElement('div');v.style.cssText='font-weight:600;color:#eef2ff';v.textContent=a[1];d.appendChild(k);d.appendChild(v);root.appendChild(d)});
     return root}
   window.GRAMMAR_VIEW=view;
   window.EN_FORMS=function(v){var p=past(v);return [s(v),ing(v),p[0],p[1]]};
