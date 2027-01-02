@@ -14,6 +14,7 @@
    +'#list{padding-bottom:5rem}.dx-up{position:fixed;right:1rem;bottom:4.5rem;z-index:60;width:3rem;height:3rem;border-radius:50%;border:1px solid rgba(121,184,255,.4);background:#161628;color:#fff;font-size:1.4rem;cursor:pointer}.dx-bar[hidden],.dx-up[hidden]{display:none}';
   st.textContent+='.rd{padding:1.1rem 1.2rem;margin:.5rem 0 1rem;white-space:pre-wrap;line-height:2;font-size:1.12rem;color:#fff}.rd-w{cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;border-radius:6px;padding:.05rem .1rem}.rd-w:hover{background:rgba(121,184,255,.2)}.rd-w.cur{background:rgba(94,234,212,.3)}'
    +'.rd-card{position:fixed;left:50%;transform:translateX(-50%);bottom:.8rem;z-index:65;width:min(34rem,calc(100% - 1.2rem));max-height:40vh;overflow:auto;box-sizing:border-box;background:#161628;border:1px solid rgba(121,184,255,.45);border-radius:18px;padding:.8rem 1rem;color:#fff;box-shadow:0 12px 30px rgba(0,0,0,.55)}.rd-card[hidden]{display:none}.rd-e{margin-bottom:.5rem;padding-right:2rem}.rd-x{position:absolute;right:.6rem;top:.6rem;border:0;background:none;color:rgba(226,232,240,.6);font-size:1.1rem;cursor:pointer}';
+  st.textContent+='.dx-b.dx-s{padding:.2rem .6rem;font-size:.8rem;margin:.25rem .15rem 0}';
   document.head.appendChild(st);
   function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text)e.textContent=text;if(tag==='button')e.type='button';return e}
   function btn(label,fn,parent){var b=el('button',list.contains(parent)||parent===list||parent.className==='dx-miss'?'dx-b':'rvb',label);b.onclick=fn;parent.appendChild(b);return b}
@@ -25,19 +26,31 @@
 
   /* ── разбор текста ── */
   var saved='';
+  /* разбор не пропадает: помним, что он был открыт, где она остановилась и какое слово нажала */
+  var ST;try{ST=JSON.parse(localStorage.getItem(lang+'_read_st'))}catch(e){}ST=ST||{};
+  function keepST(){try{localStorage.setItem(lang+'_read_st',JSON.stringify(ST))}catch(e){}}
+  var mark=null,away=false;
+  document.addEventListener('pointerdown',function(e){away=!(list.contains(e.target)||e.target.closest('.rd-card,.dx-up'))},true);
+  ['wheel','touchmove'].forEach(function(n){list.addEventListener(n,function(){away=false},{passive:true})});
+  var wait;window.addEventListener('scroll',function(){if(!mark||!mark.isConnected||away)return;clearTimeout(wait);
+    wait=setTimeout(function(){if(mark.isConnected&&!away){ST.y=Math.round(window.scrollY);keepST()}},150)},{passive:true});
   btn('📋 Разобрать текст',function(){
     list.textContent='';cnt.textContent='';
     var t=el('textarea','dx-t');t.placeholder=ko?'Вставь текст: корейский, украинский или русский…':en?'Вставь текст: английский, украинский или русский…':'Вставь текст: немецкий или украинский…';try{t.value=saved||localStorage.getItem(lang+'_read')||''}catch(e){t.value=saved}list.appendChild(t);
     var out=el('div'),text_=el('div');
-    var run=btn('🔍 Разобрать',function(){saved=t.value;if(t.value.trim()){fold(true)}try{localStorage.setItem(lang+'_read',t.value)}catch(e){}if(window.REVERSE&&window.REVERSE.is(t.value)){close();text_.textContent='';window.REVERSE.run(t.value,out,cnt);return}readable(t.value,text_);analyse(t.value,out)},list);
+    var run=btn('🔍 Разобрать',function(){saved=t.value;if(t.value.trim()){fold(true);if(ST.text!==t.value)ST={text:t.value};ST.ran=1;keepST();mark=text_;away=false}try{localStorage.setItem(lang+'_read',t.value)}catch(e){}if(window.REVERSE&&window.REVERSE.is(t.value)){close();text_.textContent='';window.REVERSE.run(t.value,out,cnt);return}readable(t.value,text_);analyse(t.value,out)},list);
     /* после разбора поле прячется, чтобы текст не стоял на странице дважды */
-    var edit=btn('✏️ Изменить текст',function(){fold(false);text_.textContent='';out.textContent='';cnt.textContent='';close();t.focus()},list);
-    btn('✖ Очистить',function(){t.value=saved='';try{localStorage.removeItem(lang+'_read')}catch(e){}fold(false);text_.textContent='';out.textContent='';res.textContent='';cnt.textContent='';close();t.focus()},list);
+    var edit=btn('✏️ Изменить текст',function(){ST.ran=0;keepST();mark=null;fold(false);text_.textContent='';out.textContent='';cnt.textContent='';close();t.focus()},list);
+    btn('✖ Очистить',function(){t.value=saved='';ST={};keepST();mark=null;try{localStorage.removeItem(lang+'_read')}catch(e){}fold(false);text_.textContent='';out.textContent='';res.textContent='';cnt.textContent='';close();t.focus()},list);
     function fold(on){t.hidden=run.hidden=on;edit.hidden=!on}fold(false);
     var res=el('div');
     btn('🌐 Перевести на русский',function(){saved=t.value;translate(t.value,'ru',res)},list);
     btn('🌐 Українською',function(){saved=t.value;translate(t.value,'uk',res)},list);
-    list.appendChild(res);list.appendChild(text_);list.appendChild(out);t.focus()},row);
+    list.appendChild(res);list.appendChild(text_);list.appendChild(out);
+    if(!ST.ran||ST.text!==t.value){t.focus();return}
+    var y=ST.y||0,at=ST.w;run.onclick();
+    var w=at!=null&&text_.querySelectorAll('.rd-w')[at];if(w)w.classList.add('cur');
+    [60,350].forEach(function(ms){setTimeout(function(){if(mark===text_&&text_.isConnected&&!away)window.scrollTo(0,y)},ms)})},row);
   var STOP={};(ko?'':en?'a an the i you he she it we they me him her us them my your his its our their is am are was were be been do does did to of in on at for and or but not no so if as this that these those there here with from by s t re ve ll m d don'
     :'der die das den dem des ein eine einen einem einer eines ich du er sie es wir ihr mich dich sich uns euch mir dir ihm ihn ihnen mein dein sein unser und oder aber nicht kein zu in im an am auf für von vom zum zur mit bei aus als wie so ist sind war waren hat habe hast haben hatte hatten').split(' ').forEach(function(x){STOP[x]=1});
   function norm(s){var one=String(s||'').toLowerCase().trim();if(/^(something|somebody|someone)$/.test(one))return one;return String(s||'').toLowerCase().replace(/[’ʼ]/g,"'").replace(/\([^)]*\)|\[[^\]]*\]/g,' ').replace(/\b(sth|sb|smth|smb|something|somebody|someone|etw|jdn|jdm|jd)\b\.?/g,' ').replace(/[^\p{L}' -]/gu,' ').replace(/\s+/g,' ').trim().replace(/^(to|a|an|the|der|die|das) /,'')}
@@ -206,12 +219,26 @@
     /* «habe» с маленькой буквы — это глагол haben, а не имущество die Habe */
     var aux={habe:'haben',hast:'haben',habt:'haben'}[tok];if(!en&&!verb&&aux&&span.textContent===tok)w=W.filter(function(x){return x.de.indexOf('haben,')===0||x.de==='haben'})[0]||w;if(w&&found.indexOf(w)<0)found.push(w);
     var p_=!en&&!verb&&/ge/.test(tok)&&participle(tok);if(p_&&found.indexOf(p_)<0)found.push(p_);
+    if(found.length)found.forEach(function(o){pick(en?o.en:o.de,meaning(o))});else pick(span.textContent,'');
     found.forEach(function(o){var k=en?o.en:o.de,row_=el('div','rd-e'),h=el('div');h.appendChild(el('b','',k));h.appendChild(document.createTextNode(' — '+meaning(o)));row_.appendChild(h);
       if(o.ex&&o.ex!=='—')row_.appendChild(el('div','m',o.ex));
-      var put=el('button','dx-b','📂 В папку');put.onclick=function(e){e.stopPropagation();window.FOLDERS.pick(put,[k])};row_.appendChild(put);card.appendChild(row_)});
+      var put=el('button','dx-b','📂 В папку');put.onclick=function(e){e.stopPropagation();window.FOLDERS.pick(put,[k])};row_.appendChild(put);
+      var cp=el('button','dx-b dx-s','📋');cp.title='Копировать';cp.setAttribute('aria-label','Копировать');cp.onclick=function(e){e.stopPropagation();CP.copy(k+' — '+meaning(o),function(){cp.textContent='✓'})};row_.appendChild(cp);card.appendChild(row_)});
     if(!found.length){card.appendChild(el('div','rd-e','«'+tok+'» нет в словаре (или это имя).'));
       var a=el('a','dx-b','Посмотреть в Google Переводчике');a.href='https://translate.google.com/?sl='+lang+'&tl=uk&op=translate&text='+encodeURIComponent(tok);a.target='_blank';a.rel='noopener noreferrer';card.appendChild(a)}
     if(window.speechSynthesis){var say=el('button','dx-b','🔊 '+span.textContent);say.onclick=function(){speechSynthesis.cancel();var u=new SpeechSynthesisUtterance(span.textContent);u.lang=ko?'ko-KR':en?'en-GB':'de-DE';u.rate=.9;speechSynthesis.speak(u)};card.appendChild(say)}}
+  /* нажатые слова: копятся списком под текстом, чтобы всё скопировать разом */
+  var pbox=el('div');
+  function line(p){return p.m?p.k+' — '+p.m:p.k}
+  function picks(){pbox.textContent='';var a=ST.picked||[];if(!a.length)return;
+    pbox.appendChild(el('div','sh','Ты нажимала · '+a.length));
+    var g=el('div','glass-card');g.style.cssText='padding:.7rem 1.1rem;margin:.4rem 0 1rem;line-height:1.7';
+    a.forEach(function(p){g.appendChild(el('div','',line(p)))});pbox.appendChild(g);
+    function copier(label,text){var b=el('button','dx-b dx-s',label);b.onclick=function(){CP.copy(text(),function(){b.textContent='✓ Скопировано';setTimeout(function(){b.textContent=label},1500)})};g.appendChild(b)}
+    copier('📋 Скопировать с переводом',function(){return (ST.picked||[]).map(line).join('\n')});
+    copier('📋 Только слова',function(){return (ST.picked||[]).map(function(p){return p.k}).join(', ')});
+    var c=el('button','dx-b dx-s','✖ Очистить список');c.onclick=function(){ST.picked=[];keepST();picks()};g.appendChild(c)}
+  function pick(k,m){ST.picked=ST.picked||[];if(!ST.picked.some(function(p){return p.k===k})){ST.picked.push({k:k,m:m});keepST();picks()}}
   /* текст, где любое слово нажимается и сразу показывает перевод */
   function readable(text,out){close();out.textContent='';if(!text.trim())return;
       var page=el('div','glass-card rd'),parts=text.split(/(\p{L}+(?:['’-]\p{L}+)*)/u),spans=[],toks=[];
@@ -221,8 +248,8 @@
       forms.forEach(function(f,i){f.forEach(function(first){(M.many.get(first)||[]).forEach(function(c){
         if(c[0].every(function(part,j){return forms[i+j]&&forms[i+j].has(part)}))c[0].forEach(function(_,j){if(ph[i+j].indexOf(c[1])<0)ph[i+j].push(c[1])})})})});
       var cut=separable(text);
-      spans.forEach(function(sp,i){sp.onclick=function(){show(sp,toks[i],ph[i].slice(0,3),cut.at[i])}});
-      out.appendChild(el('div','sh','Нажми на любое слово'));out.appendChild(page)}
+      spans.forEach(function(sp,i){sp.onclick=function(){ST.w=i;ST.y=Math.round(window.scrollY);keepST();show(sp,toks[i],ph[i].slice(0,3),cut.at[i])}});
+      out.appendChild(el('div','sh','Нажми на любое слово'));out.appendChild(page);out.appendChild(pbox);picks()}
   new MutationObserver(function(){if(!card.hidden&&!document.querySelector('.rd-w.cur'))card.hidden=true}).observe(list,{childList:true});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 
