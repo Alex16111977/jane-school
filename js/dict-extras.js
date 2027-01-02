@@ -250,6 +250,8 @@
       var cut=separable(text);
       spans.forEach(function(sp,i){sp.onclick=function(){ST.w=i;ST.y=Math.round(window.scrollY);keepST();show(sp,toks[i],ph[i].slice(0,3),cut.at[i])}});
       out.appendChild(el('div','sh','Нажми на любое слово'));out.appendChild(page);out.appendChild(pbox);picks()}
+  /* те же нажимаемые слова вне разбора (аргументы по темам) */
+  window.RD={show:function(sp,tok,w){show(sp,tok,[],w)},list:function(){picks();return pbox}};
   new MutationObserver(function(){if(!card.hidden&&!document.querySelector('.rd-w.cur'))card.hidden=true}).observe(list,{childList:true});
   document.addEventListener('keydown',function(e){if(e.key==='Escape')close()});
 

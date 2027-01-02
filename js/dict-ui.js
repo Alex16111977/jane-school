@@ -52,7 +52,7 @@
   function section(k){for(var n in panes){panes[n].hidden=n!==k;btns[n].classList.toggle('on',n===k)}}
   panes.words.appendChild(tabs);
   [].slice.call(menu.children).forEach(function(b){var t=b.textContent;
-    panes[/Разобрать/.test(t)?'words':/Вставь|Собери|Найди|глагол|Повторить сегодня/.test(t)?'train':'my'].appendChild(b)});
+    panes[/Разобрать|Аргументы/.test(t)?'words':/Вставь|Собери|Найди|глагол|Повторить сегодня/.test(t)?'train':'my'].appendChild(b)});
   menu.style.display='none';if(topRow)topRow.style.display='none';
   section('words');
   q.addEventListener('input',function(){section('words')});
@@ -76,7 +76,7 @@
   /* ── помнить, где была: раздел, вкладка или упражнение, строка поиска ── */
   var PK='dict_place_'+K,at;try{at=JSON.parse(get(PK))}catch(e){}at=at||{};
   function keep(){set(PK,JSON.stringify(at))}
-  var ACT=/Разобрать текст|Вставь слово|Собери предложение|Найди пары|С каким глаголом|Повторить сегодня|Мои папки/;
+  var ACT=/Разобрать текст|Аргументы по темам|Вставь слово|Собери предложение|Найди пары|С каким глаголом|Повторить сегодня|Мои папки/;
   var buttons=[].slice.call(document.querySelectorAll('.ui-pane>button'));
   nav.addEventListener('click',function(){for(var n in panes)if(!panes[n].hidden)at.s=n;keep()});
   buttons.forEach(function(b){var m=b.textContent.match(ACT);if(m)b.addEventListener('click',function(){at.act=m[0];at.s=b.parentNode===panes.train?'train':b.parentNode===panes.my?'my':'words';keep()})});
